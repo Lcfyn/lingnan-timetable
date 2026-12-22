@@ -7,6 +7,7 @@ import android.os.Bundle
 import android.os.SystemClock
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.view.ViewCompat
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.lifecycleScope
 import com.google.android.material.bottomnavigation.BottomNavigationView
@@ -40,6 +41,13 @@ class MainActivity : AppCompatActivity() {
         setContentView(R.layout.activity_main)
         applyEdgeToEdge(this, window, findViewById(R.id.main_content))
         bottomNav = findViewById(R.id.bottom_nav)
+        // main_content 已避开系统导航栏，底部栏自身不能再叠加一次底部 inset，
+        // 否则固定高度里的图标和文字会被压在一起。
+        ViewCompat.setOnApplyWindowInsetsListener(bottomNav) { view, insets ->
+            view.setPadding(0, 0, 0, 0)
+            insets
+        }
+        ViewCompat.requestApplyInsets(bottomNav)
         UiMotion.rise(findViewById(R.id.bottom_nav_card), delay = 180L, distanceDp = 22f, duration = 560L)
         bottomNav.setOnItemSelectedListener { item ->
             showTab(item.itemId)

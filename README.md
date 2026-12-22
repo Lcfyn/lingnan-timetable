@@ -10,9 +10,9 @@
 
 ## 下载与安装
 
-- **当前版本**：`1.4.0`（versionCode 9），包名 `com.lingnan.timetable`。
+- **当前版本**：`1.4.1`（versionCode 10），包名 `com.lingnan.timetable`。
 - **系统要求**：Android 8.0（API 26）及以上。
-- **安装包**：在 [GitHub Releases](https://github.com/Lcfyn/lingnan-timetable/releases/latest) 下载 `LingnanTimetable-v1.4.0.apk`。无法直连 GitHub 时可[通过 gh-proxy.org 加速下载](https://gh-proxy.org/https://github.com/Lcfyn/lingnan-timetable/releases/download/v1.4.0/LingnanTimetable-v1.4.0.apk)，或打开[加速后的 Releases 页面](https://gh-proxy.org/https://github.com/Lcfyn/lingnan-timetable/releases/latest)。
+- **安装包**：在 [GitHub Releases](https://github.com/Lcfyn/lingnan-timetable/releases/latest) 下载 `LingnanTimetable-v1.4.1.apk`。无法直连 GitHub 时可[通过 gh-proxy.org 加速下载](https://gh-proxy.org/https://github.com/Lcfyn/lingnan-timetable/releases/download/v1.4.1/LingnanTimetable-v1.4.1.apk)，或打开[加速后的 Releases 页面](https://gh-proxy.org/https://github.com/Lcfyn/lingnan-timetable/releases/latest)。
 - 发布包使用固定的签名证书，可覆盖安装此前的正式版本并保留登录态和缓存；首次安装或覆盖升级后，请在系统提示中确认安装。
 
 ## 界面预览
