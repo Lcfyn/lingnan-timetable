@@ -26,8 +26,8 @@
 | <img src="docs/screenshots/grades.png" width="240" alt="成绩界面"> | <img src="docs/screenshots/exams.png" width="240" alt="考试界面"> | <img src="docs/screenshots/me.png" width="240" alt="我的界面"> |
 | **登录** | **选择学期** | **导出 Excel** |
 | <img src="docs/screenshots/login.png" width="240" alt="登录界面"> | <img src="docs/screenshots/term-chooser.png" width="240" alt="学期选择器"> | <img src="docs/screenshots/export-xlsx.png" width="240" alt="导出 Excel 的文件选择器"> |
-| **本机提醒通知** | | |
-| <img src="docs/screenshots/reminder-notification.png" width="240" alt="上课提醒通知"> | | |
+| **本机提醒通知** | **新版本更新弹窗** | **成绩单打印提示** |
+| <img src="docs/screenshots/reminder-notification.png" width="240" alt="上课提醒通知"> | <img src="docs/screenshots/update-dialog.png" width="240" alt="发现新版本更新弹窗"> | <img src="docs/screenshots/transcript-friendly-error.png" width="240" alt="成绩单暂不可用时的友好提示"> |
 
 ## 功能
 
@@ -141,7 +141,15 @@ app/src/main/res/                    布局、颜色、主题、图标
 keystore/                            本地发布密钥（不要公开）
 ```
 
-## 验证记录（2026-12-22，v1.1.0）
+## 验证记录（2026-12-22，v1.2.0）
+
+**v1.2.0 本次验证：**
+- `.\gradlew.bat testDebugUnitTest assembleRelease --console=plain` 成功，**34 个 JVM 单元测试全部通过**：新增成绩单 6 个（教务页面可用格式解析、无可用格式判断、带引号/转义的下载地址提取、仅允许同源下载地址、仅接受 PDF 文件头与安全错误文案、PDF 文件名生成）及 GitHub 加速 1 个（默认 API、附件下载和 Release 页面均使用 `gh-proxy.org`）。
+- 发布包 `LingnanTimetable-v1.2.0.apk` 为 5,514,637 字节，SHA-256 `be569309b352b57d6f59763849ac82819278372d3f724689843aa673eee96785`；`aapt2` 确认为 `com.lingnan.timetable`、versionCode 5 / versionName 1.2.0、minSdk 26 / targetSdk 35；`apksigner verify` 确认仅 APK Signature Scheme v2 有效，证书 SHA-256 为 `8cd238a6652efe4f10fbe38ae679d0009dd49fa9394636391ade20ab21c7abff`（与 v1.0.2–v1.1.0 相同，可覆盖升级）；release 的 `UPDATE_API_BASE` 已确认是 `https://gh-proxy.org/https://api.github.com`。
+- 成绩单打印界面回归（Android 15 模拟器、本地虚构演示缓存）：成绩页显示「成绩单打印」及说明「数据来源：教务系统『学生成绩总表打印』· 官方 PDF」，与成绩列表不重叠。点击后，在无有效学校会话的演示环境中显示友好系统 Toast「成绩单生成失败：未找到可用的成绩单格式，可能当前暂未开放成绩单打印。」，未出现原始 HTML；真实会话过期仍走重新登录。**没有真实学校账号，未实际取得并打印/保存一份官方成绩单**；格式解析基于教务页面结构的样例，学校真实页面若不同可能需调整。
+- GitHub 线上发布：公开仓库 <https://github.com/Lcfyn/lingnan-timetable> 已推送 v1.2.0 源码与标签，Release `v1.2.0` 已发布 APK 附件，GitHub 记录的附件 digest、经 `gh-proxy.org` API 返回的结果、通过 `gh-proxy.org` 完整下载文件的 SHA-256 均与本地发布包一致。Release 正文已改为纯文本，App 弹窗可直接阅读。
+- 真实更新链路（模拟器）：安装官方 v1.1.0 旧包并载入演示缓存后启动，成功弹出「发现新版本 v1.2.0」；再用当前源码构建一个仅把版本临时降为 1.1.0 的 debug 包（验证后已还原，默认仍走 `gh-proxy.org`），启动后同样经线上加速 API 弹出纯文本更新说明。点击「立即更新」实际调起系统浏览器并打开 `https://gh-proxy.org/https://github.com/Lcfyn/lingnan-timetable/releases/download/v1.2.0/LingnanTimetable-v1.2.0.apk`。最终签名 v1.2.0 包全新安装并载入演示缓存后显示版本 1.2.0，因已是最新正式版不弹窗，成绩页新入口正常。
+- 本次未用真实账号验证官方成绩单生成、系统打印或保存 PDF 的端到端流程；未在实体手机上验证系统浏览器下载 APK 与厂商打印服务。
 
 **v1.1.0 本次验证：**
 - `.\gradlew.bat testDebugUnitTest assembleRelease --console=plain` 成功，**27 个 JVM 单元测试全部通过**（新增未来学期策略 5 个、版本检查 6 个）。发布包 5,502,617 字节，SHA-256 `881c51d9c9abcbac74d1319269bcca4642e974bf0f18e0a410e0e62da2dd4fbc`；`aapt2 dump badging` 确认为 `com.lingnan.timetable`、versionCode 4 / versionName 1.1.0、minSdk 26 / targetSdk 35；`apksigner verify` 确认 APK Signature Scheme v2 有效，签名证书 SHA-256 为 `8cd238a6652efe4f10fbe38ae679d0009dd49fa9394636391ade20ab21c7abff`，与 v1.0.2 相同。
