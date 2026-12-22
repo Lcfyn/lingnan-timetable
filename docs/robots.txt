@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://lingshi.185-199-108-153.sslip.io/sitemap.xml

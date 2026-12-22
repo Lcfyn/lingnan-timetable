@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>岭师助手 — 岭南师范学院课表与学习助手</title>
+  <meta name="description" content="岭师助手是面向岭南师范学院同学的非官方 Android 学习助手。查课表、收上课提醒、看成绩、查考场、打印官方成绩单，一个 App 就够了。">
+  <meta name="theme-color" content="#0E6E77">
+  <meta name="color-scheme" content="light">
+  <link rel="canonical" href="https://lingshi.185-199-108-153.sslip.io/">
+
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="zh_CN">
+  <meta property="og:site_name" content="岭师助手">
+  <meta property="og:title" content="岭师助手 — 把课表装进口袋，把时间还给自己。">
+  <meta property="og:description" content="为岭南师范学院同学打造的非官方 Android 学习助手：课表、上课提醒、成绩、考试与官方成绩单打印。完全免费。">
+  <meta property="og:url" content="https://lingshi.185-199-108-153.sslip.io/">
+  <meta property="og:image" content="https://lingshi.185-199-108-153.sslip.io/assets/og-cover.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="岭师助手：把课表装进口袋，把时间还给自己。">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="岭师助手 — 岭南师范学院课表与学习助手">
+  <meta name="twitter:description" content="查课表、收提醒、看成绩、找考场。为岭师同学打造的非官方 Android 学习助手。">
+  <meta name="twitter:image" content="https://lingshi.185-199-108-153.sslip.io/assets/og-cover.png">
+
+  <link rel="icon" type="image/png" sizes="32x32" href="./assets/favicon-32.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="./assets/icon-192.png">
+  <link rel="apple-touch-icon" href="./assets/apple-touch-icon.png">
+  <link rel="stylesheet" href="./style.css">
+  <script src="./site.js" defer></script>
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    "name": "岭师助手",
+    "alternateName": "Lingnan Timetable",
+    "description": "面向岭南师范学院同学的非官方 Android 学习助手，支持课表查看、上课提醒、成绩查询、考试查询、官方成绩单打印与 Excel 导出。",
+    "applicationCategory": "EducationalApplication",
+    "applicationSubCategory": "课程表与学习管理",
+    "operatingSystem": "Android 8.0+",
+    "softwareVersion": "1.3.0",
+    "inLanguage": "zh-CN",
+    "isAccessibleForFree": true,
+    "url": "https://lingshi.185-199-108-153.sslip.io/",
+    "downloadUrl": "https://github.com/Lcfyn/lingnan-timetable/releases/download/v1.3.0/LingnanTimetable-v1.3.0.apk",
+    "offers": {
+      "@type": "Offer",
+      "price": "0",
+      "priceCurrency": "CNY"
+    },
+    "author": {
+      "@type": "Person",
+      "name": "Lcfyn",
+      "url": "https://github.com/Lcfyn"
+    }
+  }
+  </script>
+</head>
+<body>
+  <a class="skip-link" href="#main">跳到主要内容</a>
+
+  <header class="site-header" id="top">
+    <div class="container nav-wrap">
+      <a class="brand" href="#top" aria-label="岭师助手首页">
+        <img src="./assets/app-icon.png" width="42" height="42" alt="" class="brand-icon">
+        <span class="brand-text">
+          <strong>岭师助手</strong>
+          <small>LINGSHI ASSISTANT</small>
+        </span>
+      </a>
+
+      <button class="nav-toggle" type="button" aria-controls="primary-nav" aria-expanded="false" aria-label="打开导航菜单">
+        <span></span><span></span><span></span>
+      </button>
+
+      <nav class="primary-nav" id="primary-nav" aria-label="主导航">
+        <a href="#features">核心功能</a>
+        <a href="#preview">界面预览</a>
+        <a href="#download">下载安装</a>
+        <a href="#faq">常见问题</a>
+        <a class="nav-github" href="https://github.com/Lcfyn/lingnan-timetable" target="_blank" rel="noopener noreferrer">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 .8a11.2 11.2 0 0 0-3.54 21.83c.56.1.77-.24.77-.54v-2.1c-3.13.68-3.79-1.33-3.79-1.33-.51-1.3-1.25-1.65-1.25-1.65-1.02-.7.08-.68.08-.68 1.13.08 1.72 1.16 1.72 1.16 1 1.72 2.63 1.22 3.27.93.1-.73.39-1.22.71-1.5-2.5-.29-5.12-1.25-5.12-5.56 0-1.23.44-2.23 1.16-3.02-.12-.28-.5-1.43.11-2.98 0 0 .95-.3 3.1 1.15a10.8 10.8 0 0 1 5.65 0c2.15-1.46 3.1-1.15 3.1-1.15.61 1.55.23 2.7.11 2.98.72.79 1.16 1.79 1.16 3.02 0 4.32-2.63 5.27-5.14 5.55.4.35.76 1.03.76 2.08v3.08c0 .3.2.65.78.54A11.2 11.2 0 0 0 12 .8Z"/></svg>
+          <span>GitHub</span>
+        </a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="hero" aria-labelledby="hero-title">
+      <div class="hero-dots" aria-hidden="true"></div>
+      <div class="container hero-grid">
+        <div class="hero-copy">
+          <p class="eyebrow reveal" data-reveal>
+            <span class="eyebrow-dot" aria-hidden="true"></span>
+            为岭南师范学院同学打造 · Android
+          </p>
+          <h1 id="hero-title" class="reveal" data-reveal data-reveal-delay="70">
+            把课表装进口袋，<br>
+            <span class="accent">把时间还给自己。</span>
+          </h1>
+          <p class="hero-lead reveal" data-reveal data-reveal-delay="140">
+            <strong>岭师助手</strong>，是一款为岭师同学打造的非官方学习助手。查课表、收提醒、看成绩、找考场——学习日常里的常用功能，一个 App 就够了。
+          </p>
+          <div class="hero-actions reveal" data-reveal data-reveal-delay="210">
+            <a class="btn btn-primary" href="https://gh-proxy.org/https://github.com/Lcfyn/lingnan-timetable/releases/download/v1.3.0/LingnanTimetable-v1.3.0.apk" target="_blank" rel="noopener noreferrer">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v11m0 0 4.2-4.2M12 14l-4.2-4.2M5 17.5v1.25A2.25 2.25 0 0 0 7.25 21h9.5A2.25 2.25 0 0 0 19 18.75V17.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              下载 Android 版
+              <span class="btn-version">v1.3.0</span>
+            </a>
+            <a class="btn btn-ghost" href="#preview">
+              先看看界面
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-5.5-5.5L19 12l-5.5 5.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </a>
+          </div>
+          <ul class="hero-facts reveal" data-reveal data-reveal-delay="280" aria-label="应用基本信息">
+            <li>Android 8.0+</li>
+            <li>约 5.3 MB</li>
+            <li>完全免费 · 无广告</li>
+          </ul>
+        </div>
+
+        <div class="hero-visual reveal" data-reveal data-reveal-delay="160">
+          <div class="visual-blob" aria-hidden="true"></div>
+          <div class="visual-orbit visual-orbit-one" aria-hidden="true"></div>
+          <div class="visual-orbit visual-orbit-two" aria-hidden="true"></div>
+
+          <figure class="phone phone-hero">
+            <img src="./assets/screens/timetable.webp" width="540" height="1170" alt="岭师助手课表主页，展示一周课程、当前周次和节次" fetchpriority="high">
+          </figure>
+
+          <div class="float-card float-week" aria-hidden="true">
+            <span class="float-icon">
+              <svg viewBox="0 0 24 24"><path d="M7 3v3m10-3v3M4.5 9h15M6.5 5h11A2.5 2.5 0 0 1 20 7.5v10a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 17.5v-10A2.5 2.5 0 0 1 6.5 5Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+            </span>
+            <span><small>当前教学周</small><strong>跟着开学日期走</strong></span>
+          </div>
+          <div class="float-card float-reminder" aria-hidden="true">
+            <span class="float-icon">
+              <svg viewBox="0 0 24 24"><path d="M18 9a6 6 0 0 0-12 0c0 6-2.5 6-2.5 7.5h17C20.5 15 18 15 18 9Zm-8 10.5a2.3 2.3 0 0 0 4 0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </span>
+            <span><small>上课提醒</small><strong>提前 5–60 分钟</strong></span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="container highlights" aria-label="岭师助手一览">
+      <div class="highlights-card reveal" data-reveal>
+        <div class="highlight">
+          <strong>7<span>天</span></strong>
+          <p>一周课表，一屏看清</p>
+        </div>
+        <div class="highlight">
+          <strong>12<span>节</span></strong>
+          <p>上课时间，自由校准</p>
+        </div>
+        <div class="highlight">
+          <strong>5<span>档</span></strong>
+          <p>提醒时间，课前不慌</p>
+        </div>
+        <div class="highlight">
+          <strong>0<span>元</span></strong>
+          <p>完全免费，无广告</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="section features" id="features" aria-labelledby="features-title">
+      <div class="container">
+        <div class="section-head reveal" data-reveal>
+          <span class="kicker">核心功能</span>
+          <h2 id="features-title">学习日常需要的，<br class="br-wide">在一个 App 里完成。</h2>
+          <p>从“下一节课在哪”到“这学期考得怎么样”，常用信息都替你整理好了。</p>
+        </div>
+
+        <div class="feature-grid">
+          <article class="feature-card reveal" data-reveal>
+            <span class="feature-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="3" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M8 3v4m8-4v4M3.5 10h17M8 14h3v2H8z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </span>
+            <h3>课表，一打开就清晰</h3>
+            <p>周一至周日、12 个节次一屏呈现。支持切换学年学期与周次，点击课程就能查看地点、教师、学分及具体上课周。</p>
+            <div class="card-tags" aria-label="课表特点"><span>单双周展开</span><span>学期切换</span><span>课程详情</span></div>
+          </article>
+
+          <article class="feature-card reveal" data-reveal data-reveal-delay="80">
+            <span class="feature-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24"><path d="M18 9.5a6 6 0 0 0-12 0c0 5.5-2.5 6-2.5 7.5h17c0-1.5-2.5-2-2.5-7.5Zm-8 10a2.3 2.3 0 0 0 4 0M10.5 3a1.5 1.5 0 0 1 3 0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </span>
+            <h3>上课提醒，别忘了时间</h3>
+            <p>根据你的课表与本机作息，在课前通过通知提醒。支持提前 5、10、15、30、60 分钟，把“差点忘了”挡在门外。</p>
+            <div class="card-tags" aria-label="提醒特点"><span>5 档提前量</span><span>12 节作息</span><span>开机恢复</span></div>
+          </article>
+
+          <article class="feature-card reveal" data-reveal data-reveal-delay="160">
+            <span class="feature-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24"><path d="M4 19.5h16M7 16V9m5 7V4m5 12v-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="7" cy="9" r="1.4" fill="currentColor"/><circle cx="12" cy="4" r="1.4" fill="currentColor"/><circle cx="17" cy="10" r="1.4" fill="currentColor"/></svg>
+            </span>
+            <h3>成绩与绩点，一眼看明白</h3>
+            <p>按学年学期查看成绩，自动统计课程数、总学分、加权成绩与加权绩点。进步和短板，都更直观。</p>
+            <div class="card-tags" aria-label="成绩特点"><span>学期成绩</span><span>加权统计</span><span>成绩缓存</span></div>
+          </article>
+
+          <article class="feature-card is-featured reveal" data-reveal>
+            <span class="feature-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24"><path d="M7 3.5h7l4 4V19a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 6 19V5a1.5 1.5 0 0 1 1-1.5Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M14 3.5v4h4M9 12h6m-6 3.5h6m-6 3.5h4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+            </span>
+            <h3>官方成绩单，直接打印</h3>
+            <p>对接教务系统「信息查询 → 学生成绩总表打印」。获取、保存、打印学校生成的官方 PDF，不自行排版替代。</p>
+            <div class="card-tags" aria-label="成绩单特点"><span>官方 PDF</span><span>系统打印</span><span>文件保存</span></div>
+          </article>
+
+          <article class="feature-card reveal" data-reveal data-reveal-delay="80">
+            <span class="feature-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24"><path d="M12 21s6.5-5.7 6.5-11A6.5 6.5 0 0 0 5.5 10c0 5.3 6.5 11 6.5 11Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><circle cx="12" cy="10" r="2.4" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>
+            </span>
+            <h3>考试安排，集中查看</h3>
+            <p>考试时间、地点、座位、类型和教师集中呈现。考前确认信息，不用再东翻西找通知。</p>
+            <div class="card-tags" aria-label="考试特点"><span>考场地点</span><span>座位号</span><span>考试类型</span></div>
+          </article>
+
+          <article class="feature-card reveal" data-reveal data-reveal-delay="160">
+            <span class="feature-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24"><rect x="3.5" y="4" width="17" height="16" rx="3" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M3.5 9.5h17M3.5 15h17M9.5 9.5V20" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>
+            </span>
+            <h3>课表与成绩，导出 Excel</h3>
+            <p>生成真正的 <code>.xlsx</code> 文件，通过系统文件选择器保存。想备份、整理还是打印，都更方便。</p>
+            <div class="card-tags" aria-label="导出特点"><span>.xlsx</span><span>系统保存</span><span>课表 &amp; 成绩</span></div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section preview" id="preview" aria-labelledby="preview-title">
+      <div class="container preview-head">
+        <div class="section-head reveal" data-reveal>
+          <span class="kicker">界面预览</span>
+          <h2 id="preview-title">每一页，都为校园日常而设计。</h2>
+          <p>清爽的薄荷绿与白色，重要入口就在手边。</p>
+        </div>
+        <div class="rail-controls reveal" data-reveal data-reveal-delay="100">
+          <button class="rail-btn" id="railPrev" type="button" aria-label="上一张截图" aria-controls="shotRail">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5.5 8 12l6.5 6.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+          <button class="rail-btn" id="railNext" type="button" aria-label="下一张截图" aria-controls="shotRail">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9.5 5.5 6.5 6.5-6.5 6.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="shot-rail" id="shotRail" tabindex="0" role="region" aria-label="岭师助手界面截图，可左右滑动">
+        <figure class="shot">
+          <div class="phone phone-small">
+            <img src="./assets/screens/timetable.webp" width="540" height="1170" alt="课表主页：一周课程表与当前教学周">
+          </div>
+          <figcaption><span class="shot-num">01</span><div><strong>课表主页</strong><p>一周课程、周次和节次，一屏掌握。</p></div></figcaption>
+        </figure>
+        <figure class="shot">
+          <div class="phone phone-small">
+            <img src="./assets/screens/grades.webp" width="540" height="1170" alt="成绩查询页：学期成绩和成绩单打印入口">
+          </div>
+          <figcaption><span class="shot-num">02</span><div><strong>成绩查询</strong><p>学期成绩与课程统计，清晰汇总。</p></div></figcaption>
+        </figure>
+        <figure class="shot">
+          <div class="phone phone-small">
+            <img src="./assets/screens/exams.webp" width="540" height="1170" alt="考试查询页：考试时间、考场与座位">
+          </div>
+          <figcaption><span class="shot-num">03</span><div><strong>考试安排</strong><p>时间、考场、座位与类型，集中查看。</p></div></figcaption>
+        </figure>
+        <figure class="shot">
+          <div class="phone phone-small">
+            <img src="./assets/screens/me.webp" width="540" height="1170" alt="我的页面：开学日期、上课时间与提醒设置">
+          </div>
+          <figcaption><span class="shot-num">04</span><div><strong>我的</strong><p>开学日期、上课时间与提醒设置。</p></div></figcaption>
+        </figure>
+        <figure class="shot">
+          <div class="phone phone-small">
+            <img src="./assets/screens/about.webp" width="540" height="1170" alt="关于岭师助手页面：应用简介、技术栈、免责声明与版本号">
+          </div>
+          <figcaption><span class="shot-num">05</span><div><strong>关于岭师助手</strong><p>应用简介、技术栈与免责声明。</p></div></figcaption>
+        </figure>
+        <figure class="shot">
+          <div class="phone phone-small">
+            <img src="./assets/screens/feedback.webp" width="540" height="1170" alt="软件反馈弹窗：联系邮箱 runro@qq.com">
+          </div>
+          <figcaption><span class="shot-num">06</span><div><strong>软件反馈</strong><p>联系邮箱一键复制或发起邮件。</p></div></figcaption>
+        </figure>
+        <figure class="shot">
+          <div class="phone phone-small">
+            <img src="./assets/screens/login.webp" width="540" height="1170" alt="登录页：使用本人学号与学校统一身份认证登录">
+          </div>
+          <figcaption><span class="shot-num">07</span><div><strong>登录</strong><p>使用本人学号与学校统一身份认证登录。</p></div></figcaption>
+        </figure>
+      </div>
+      <p class="container preview-note">界面截图来自 Android 模拟器，使用虚构的演示数据，并非真实同学信息。</p>
+    </section>
+
+    <section class="section download" id="download" aria-labelledby="download-title">
+      <div class="container">
+        <div class="download-panel reveal" data-reveal>
+          <div class="download-glow" aria-hidden="true"></div>
+          <div class="download-copy">
+            <span class="kicker kicker-light">下载体验</span>
+            <h2 id="download-title">准备好，<br>把下一节课安排得明明白白。</h2>
+            <p>完全免费，无需注册新账号。用你现有的学号和学校统一身份认证登录，岭师助手不保存你的密码。</p>
+            <div class="download-actions">
+              <a class="btn btn-light" href="https://gh-proxy.org/https://github.com/Lcfyn/lingnan-timetable/releases/download/v1.3.0/LingnanTimetable-v1.3.0.apk" target="_blank" rel="noopener noreferrer">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v11m0 0 4.2-4.2M12 14l-4.2-4.2M5 17.5v1.25A2.25 2.25 0 0 0 7.25 21h9.5A2.25 2.25 0 0 0 19 18.75V17.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                下载 APK
+                <span class="btn-version">v1.3.0</span>
+              </a>
+              <a class="btn btn-outline" href="https://github.com/Lcfyn/lingnan-timetable/releases" target="_blank" rel="noopener noreferrer">
+                GitHub Releases
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 16 16 8m-6.5 0H16v6.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              </a>
+            </div>
+            <ul class="download-meta" aria-label="下载信息">
+              <li>Android 8.0 及以上</li>
+              <li>安装包约 5.3 MB</li>
+              <li>固定签名，可覆盖升级</li>
+            </ul>
+            <p class="download-hint">下载按钮使用 gh-proxy.org 加速；也可前往 GitHub Releases 获取原始文件。</p>
+          </div>
+
+          <div class="download-side">
+            <p class="steps-title">三步开始使用</p>
+            <ol class="steps">
+              <li>
+                <span class="step-num">01</span>
+                <div><strong>下载并安装</strong><p>点击下载 APK，在手机上确认安装。首次安装需允许安装未知应用。</p></div>
+              </li>
+              <li>
+                <span class="step-num">02</span>
+                <div><strong>登录学校账号</strong><p>输入本人学号和统一身份认证密码，按提示完成验证码。</p></div>
+              </li>
+              <li>
+                <span class="step-num">03</span>
+                <div><strong>设置提醒，开始使用</strong><p>在「我的」设置开学日期、作息与上课提醒，然后回到课表。</p></div>
+              </li>
+            </ol>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section faq" id="faq" aria-labelledby="faq-title">
+      <div class="container faq-layout">
+        <div class="faq-intro reveal" data-reveal>
+          <span class="kicker">常见问题</span>
+          <h2 id="faq-title">你可能还想知道</h2>
+          <p>关于账号、数据与使用，这里先替你解答。还有其他问题或建议，欢迎写邮件告诉我。</p>
+          <a class="contact-pill" href="mailto:runro@qq.com">
+            <span class="contact-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="m4 7.5 8 5.5 8-5.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </span>
+            <span class="contact-text"><small>软件反馈</small><strong>runro@qq.com</strong></span>
+            <svg class="contact-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 16 16 8m-6.5 0H16v6.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </a>
+        </div>
+
+        <div class="faq-list reveal" data-reveal data-reveal-delay="80">
+          <details open>
+            <summary>岭师助手是学校官方应用吗？<span class="faq-icon" aria-hidden="true"></span></summary>
+            <div class="answer"><p>不是。岭师助手是学生个人开发、面向岭师同学的非官方工具，与岭南师范学院及其教务系统没有隶属或授权关系。课程、成绩、考试等数据均来自学校系统，请以官方查询结果为准。</p></div>
+          </details>
+          <details>
+            <summary>我的账号密码会被保存吗？<span class="faq-icon" aria-hidden="true"></span></summary>
+            <div class="answer"><p>不会。你的学号和密码仅用于本次学校统一身份认证，不会保存在本机，也不会发送给开发者或任何第三方。登录 Cookie 与学习数据只保存在应用私有目录；退出登录会清除 Cookie 与个人缓存。</p></div>
+          </details>
+          <details>
+            <summary>当前教学周是怎么算出来的？<span class="faq-icon" aria-hidden="true"></span></summary>
+            <div class="answer"><p>在「我的 → 学习设置」选择学校校历的开学日期。开学日期所在周为第 1 教学周，每周从周一起算，当前是第几周由 App 自动推算。校历调整时，改一下日期即可。</p></div>
+          </details>
+          <details>
+            <summary>为什么查下学期课表会提示查询失败？<span class="faq-icon" aria-hidden="true"></span></summary>
+            <div class="answer"><p>查询未来学期时，如果教务尚未开放课表或没有返回课程数据，App 会统一提示「查询失败或课表未开放查询」。等学校开放后再刷新试试；如果登录过期，会单独提示重新登录。</p></div>
+          </details>
+          <details>
+            <summary>成绩单打印的是哪种成绩单？<span class="faq-icon" aria-hidden="true"></span></summary>
+            <div class="answer"><p>「学生成绩总表打印」会从教务系统获取学校生成的中文成绩总表 PDF，可调用系统打印或另存。若教务返回「没有成绩数据」等占位文件，App 会拒绝打印和保存。实际可打印状态与内容以学校系统为准。</p></div>
+          </details>
+          <details>
+            <summary>如何获取新版本？<span class="faq-icon" aria-hidden="true"></span></summary>
+            <div class="answer"><p>App 会通过 gh-proxy.org 检查 GitHub 上最新的正式 Release，有新版本时会弹出更新窗口，可跳转浏览器下载。也可以在本页直接下载当前版本，或前往 <a href="https://github.com/Lcfyn/lingnan-timetable/releases" target="_blank" rel="noopener noreferrer">GitHub Releases</a> 查看更新记录。</p></div>
+          </details>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-main">
+        <div class="footer-brand">
+          <img src="./assets/app-icon.png" width="46" height="46" alt="">
+          <div>
+            <strong>岭师助手</strong>
+            <p>为岭师同学打造的非官方学习助手。让查课表、看成绩、找考场，都简单一点。</p>
+          </div>
+        </div>
+        <nav class="footer-nav" aria-label="页脚导航">
+          <div class="footer-col">
+            <h3>探索</h3>
+            <a href="#features">核心功能</a>
+            <a href="#preview">界面预览</a>
+            <a href="#download">下载安装</a>
+          </div>
+          <div class="footer-col">
+            <h3>支持</h3>
+            <a href="#faq">常见问题</a>
+            <a href="https://github.com/Lcfyn/lingnan-timetable" target="_blank" rel="noopener noreferrer">GitHub 仓库</a>
+            <a href="mailto:runro@qq.com">软件反馈</a>
+          </div>
+        </nav>
+      </div>
+      <div class="footer-bottom">
+        <p>© <span id="year">2026</span> 岭师助手 · 非官方学生项目，与岭南师范学院无隶属或授权关系。</p>
+        <p>数据以学校官方系统为准</p>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>

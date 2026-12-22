@@ -4,6 +4,10 @@
 
 > 本项目为非官方学生工具，与岭南师范学院及其教务系统无隶属或授权关系。请仅查询本人信息；课程、成绩、考试等数据以学校官方系统为准。
 
+## 官方网站
+
+访问 [岭师助手官网](https://lingshi.185-199-108-153.sslip.io/)：查看应用简介、界面预览、Android 安装包下载（支持 `gh-proxy.org` 加速）和常见问题。官网是纯静态页面，源码位于本仓库的 `docs/` 目录，由 GitHub Pages 托管，域名通过 sslip.io 解析。
+
 ## 下载与安装
 
 - **当前版本**：`1.3.0`（versionCode 8），包名 `com.lingnan.timetable`。
@@ -95,6 +99,7 @@ app/src/main/java/com/lingnan/timetable/
 └── AppRepository.kt 登录态、缓存与偏好入口
 app/src/main/res/    布局、主题、图标与文案
 app/src/test/        JVM 单元测试与虚构 fixture
+docs/                岭师助手静态官网（GitHub Pages 发布源）
 docs/screenshots/    Android 模拟器演示截图
 ```
 
