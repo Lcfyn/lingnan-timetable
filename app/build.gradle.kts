@@ -23,8 +23,8 @@ android {
         applicationId = "com.lingnan.timetable"
         minSdk = 26
         targetSdk = 35
-        versionCode = 5
-        versionName = "1.2.0"
+        versionCode = 6
+        versionName = "1.2.1"
         buildConfigField("String", "UPDATE_API_BASE", "\"${updateApiBase.get()}\"")
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"

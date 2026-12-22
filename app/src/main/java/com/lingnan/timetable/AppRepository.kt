@@ -141,7 +141,7 @@ class AppRepository(context: Context) {
 
     /** 实时向教务系统申请官方成绩单；文件含个人成绩，不落盘到 App 缓存。 */
     suspend fun fetchTranscript(): Result<TranscriptDocument> = ioResult {
-        zf.fetchTranscriptPdf()
+        zf.fetchTranscriptPdf(username())
     }
 
     suspend fun refreshExams(year: Int, term: Int): Result<ExamReport> = ioResult {
