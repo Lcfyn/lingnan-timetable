@@ -187,7 +187,7 @@
                             android:layout_height="wrap_content"
                             android:layout_marginTop="11dp"
                             android:lineSpacingExtra="5dp"
-                            android:text="岭师助手是面向岭南师范学院同学的学习辅助应用。登录本人学校账号后，可以查看课表、当前教学周、课程成绩与考试安排，支持成绩单和表格导出、上课提醒以及应用更新检查。"
+                            android:text="岭师助手是面向岭南师范学院同学的学习辅助应用。登录本人学校账号后，可以查看课表、当前教学周、课程成绩与考试安排，支持成绩单和表格导出、上课提醒。"
                             android:textColor="@color/text_primary"
                             android:textSize="14sp" />
                     </LinearLayout>
@@ -291,14 +291,6 @@
                         android:textSize="14sp" />
                 </LinearLayout>
 
-                <TextView
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="20dp"
-                    android:gravity="center"
-                    android:text="岭师助手 · 为岭南师院同学而作"
-                    android:textColor="@color/text_hint"
-                    android:textSize="12sp" />
             </LinearLayout>
         </ScrollView>
     </LinearLayout>
