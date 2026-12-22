@@ -18,6 +18,7 @@ import com.lingnan.timetable.ui.GradesFragment
 import com.lingnan.timetable.ui.LoginActivity
 import com.lingnan.timetable.ui.MeFragment
 import com.lingnan.timetable.ui.TimetableFragment
+import com.lingnan.timetable.ui.UiMotion
 import com.lingnan.timetable.ui.applyEdgeToEdge
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -37,8 +38,9 @@ class MainActivity : AppCompatActivity() {
             return
         }
         setContentView(R.layout.activity_main)
-        applyEdgeToEdge(this, window, findViewById(R.id.main_root))
+        applyEdgeToEdge(this, window, findViewById(R.id.main_content))
         bottomNav = findViewById(R.id.bottom_nav)
+        UiMotion.rise(findViewById(R.id.bottom_nav_card), delay = 180L, distanceDp = 22f, duration = 560L)
         bottomNav.setOnItemSelectedListener { item ->
             showTab(item.itemId)
             true

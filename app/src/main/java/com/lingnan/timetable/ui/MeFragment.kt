@@ -149,6 +149,7 @@ class MeFragment : Fragment() {
         rowFeedback.setOnClickListener { showFeedbackDialog() }
         btnLogout.setOnClickListener { confirmLogout() }
         refreshUi()
+        UiMotion.stagger(view, initialDelay = 30L, step = 55L)
     }
 
     override fun onResume() {
@@ -381,6 +382,12 @@ class MeFragment : Fragment() {
             setSingleLine(true)
             textSize = 14f
             setSelectAllOnFocus(true)
+            setTextColor(ContextCompat.getColor(context, R.color.text_primary))
+            setHintTextColor(ContextCompat.getColor(context, R.color.text_hint))
+            setBackgroundResource(R.drawable.bg_input_compact)
+            val horizontal = context.dp(12f).toInt()
+            val vertical = context.dp(8f).toInt()
+            setPadding(horizontal, vertical, horizontal, vertical)
         }
 
     private fun exportCurrentTimetable() {

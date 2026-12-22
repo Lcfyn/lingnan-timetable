@@ -35,7 +35,7 @@ class TimetableGridView @JvmOverloads constructor(
     private val headerHeight = dp(32f)
     private val leftWidth = dp(31f)
     private val minDayWidth = dp(46f)
-    private val cornerRadius = dp(8f)
+    private val cornerRadius = dp(11f)
     private var rowHeight = dp(40f)
 
     private val rowAlternateColor = Color.parseColor("#F2FAF8")

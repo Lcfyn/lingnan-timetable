@@ -47,7 +47,8 @@ class LoginActivity : AppCompatActivity() {
             return
         }
         setContentView(R.layout.activity_login)
-        applyEdgeToEdge(this, window, findViewById(R.id.login_root))
+        applyEdgeToEdge(this, window, findViewById(R.id.login_scroll))
+        UiMotion.stagger(findViewById(R.id.login_scroll), initialDelay = 30L, step = 65L)
         etUsername = findViewById(R.id.et_username)
         etPassword = findViewById(R.id.et_password)
         tvError = findViewById(R.id.tv_login_error)

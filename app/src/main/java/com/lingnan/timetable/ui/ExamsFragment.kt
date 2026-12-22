@@ -65,6 +65,7 @@ class ExamsFragment : Fragment() {
         }
 
         renderCached()
+        UiMotion.stagger(view, initialDelay = 30L, step = 60L)
         if (report == null) fetch()
     }
 

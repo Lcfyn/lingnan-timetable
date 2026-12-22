@@ -1,10 +1,15 @@
 package com.lingnan.timetable.ui
 
 import android.app.Activity
+import android.animation.ValueAnimator
 import android.content.Context
 import android.graphics.Color
 import android.view.View
+import android.view.ViewGroup
 import android.view.Window
+import android.view.animation.DecelerateInterpolator
+import android.widget.ProgressBar
+import android.widget.ScrollView
 import android.widget.Toast
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
@@ -86,4 +91,48 @@ internal fun applyEdgeToEdge(activity: Activity, window: Window, root: View) {
         insets
     }
     ViewCompat.requestApplyInsets(root)
+}
+
+/** 轻量入场动效；系统关闭动画时自动退化为静态显示。 */
+internal object UiMotion {
+    fun rise(view: View, delay: Long = 0L, distanceDp: Float = 14f, duration: Long = 520L) {
+        if (!ValueAnimator.areAnimatorsEnabled() || view.visibility != View.VISIBLE) return
+        view.animate().cancel()
+        view.alpha = 0f
+        view.translationY = view.context.dp(distanceDp)
+        view.scaleX = 0.985f
+        view.scaleY = 0.985f
+        view.animate()
+            .alpha(1f)
+            .translationY(0f)
+            .scaleX(1f)
+            .scaleY(1f)
+            .setStartDelay(delay)
+            .setDuration(duration)
+            .setInterpolator(DecelerateInterpolator(1.7f))
+            .start()
+    }
+
+    fun pop(view: View, delay: Long = 0L) {
+        if (!ValueAnimator.areAnimatorsEnabled()) return
+        rise(view, delay, distanceDp = 18f, duration = 680L)
+    }
+
+    /** 按顺序让一个容器里的可见块升起；ScrollView 会使用它的内容容器。 */
+    fun stagger(root: View, initialDelay: Long = 60L, step: Long = 55L) {
+        if (!ValueAnimator.areAnimatorsEnabled()) return
+        val container = when (root) {
+            is ScrollView -> root.getChildAt(0) as? ViewGroup
+            is ViewGroup -> root
+            else -> null
+        } ?: return
+        var index = 0
+        for (i in 0 until container.childCount) {
+            val child = container.getChildAt(i)
+            if (child.visibility != View.VISIBLE || child is ProgressBar) continue
+            if (index >= 24) break
+            rise(child, initialDelay + index * step, distanceDp = 12f + (index % 3) * 2f)
+            index++
+        }
+    }
 }

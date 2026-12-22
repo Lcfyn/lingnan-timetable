@@ -14,7 +14,7 @@ https://gh-proxy.org/https://api.github.com/repos/Lcfyn/lingnan-timetable/releas
 
 ## 发布新版本
 
-1. 在 `app/build.gradle.kts` 同时提高 `versionCode` 和 `versionName`（例如 versionCode 8 / versionName 1.3.0）。版本比较按 `versionName` 的数字段进行，tag 使用 `v主版本.次版本.修订号`。
+1. 在 `app/build.gradle.kts` 同时提高 `versionCode` 和 `versionName`（例如 versionCode 9 / versionName 1.4.0）。版本比较按 `versionName` 的数字段进行，tag 使用 `v主版本.次版本.修订号`。
 2. 执行 `.\gradlew.bat testDebugUnitTest assembleRelease --console=plain`。正式包不要传 `-PupdateApiBase`；默认 API 根地址必须是 `https://gh-proxy.org/https://api.github.com`。
 3. 用发布密钥验证 `app/build/outputs/apk/release/app-release.apk` 的 v2 签名，复制为 `F:\word\release\LingnanTimetable-v<版本>.apk`，并把 SHA-256 追加到 `F:\word\release\SHA256SUMS.txt`。**不要把 `keystore/`、`keystore.properties` 或密码提交到 Git。**
 4. 提交源码并打与版本一致的 tag，推送到 `https://github.com/Lcfyn/lingnan-timetable`。Git Credential Manager 交互卡住时，可使用本机已保存的 GitHub 凭据完成推送；不要把令牌写进 remote URL、脚本或仓库。
@@ -34,6 +34,18 @@ https://gh-proxy.org/https://api.github.com/repos/Lcfyn/lingnan-timetable/releas
 - 更新检查经 `gh-proxy.org` 请求 GitHub API，解析出的 APK 下载地址与 Release 页面链接也会加上加速前缀。
 - 不自动下载或安装，不需要 GitHub 账号；失败时静默跳过，不显示原始错误。
 - 更换仓库所有者、名称或加速服务时，同步修改 `app/build.gradle.kts` 的 `updateApiBase` 默认值和相关测试。
+
+## v1.4.0 发布说明（纯文本，可用于 GitHub Release 正文）
+
+```text
+岭师助手 v1.4.0
+
+界面焕新
+1. 课表、成绩、考试、我的、登录和关于页面全面换装，采用与官网一致的薄荷青绿配色、圆角卡片、柔和渐变和轻量动效。
+2. 课程网格、上下课时间编辑和弹窗同步采用更柔和的圆角样式，信息层次更清晰。
+
+原有功能保持不变：课表与开学日期推算、上课提醒、成绩与考试查询、官方成绩单打印、Excel 导出与应用内更新。
+```
 
 ## v1.3.0 发布说明（纯文本，可用于 GitHub Release 正文）
 

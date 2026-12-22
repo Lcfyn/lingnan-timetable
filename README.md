@@ -10,10 +10,10 @@
 
 ## 下载与安装
 
-- **当前版本**：`1.3.0`（versionCode 8），包名 `com.lingnan.timetable`。
+- **当前版本**：`1.4.0`（versionCode 9），包名 `com.lingnan.timetable`。
 - **系统要求**：Android 8.0（API 26）及以上。
-- **安装包**：在 [GitHub Releases](https://github.com/Lcfyn/lingnan-timetable/releases/latest) 下载 `LingnanTimetable-v1.3.0.apk`。无法直连 GitHub 时可[通过 gh-proxy.org 加速下载](https://gh-proxy.org/https://github.com/Lcfyn/lingnan-timetable/releases/download/v1.3.0/LingnanTimetable-v1.3.0.apk)，或打开[加速后的 Releases 页面](https://gh-proxy.org/https://github.com/Lcfyn/lingnan-timetable/releases/latest)。
-- 发布包使用固定的签名证书，可覆盖安装 1.0.0–1.2.2；首次安装或覆盖升级后，请在系统提示中确认安装。
+- **安装包**：在 [GitHub Releases](https://github.com/Lcfyn/lingnan-timetable/releases/latest) 下载 `LingnanTimetable-v1.4.0.apk`。无法直连 GitHub 时可[通过 gh-proxy.org 加速下载](https://gh-proxy.org/https://github.com/Lcfyn/lingnan-timetable/releases/download/v1.4.0/LingnanTimetable-v1.4.0.apk)，或打开[加速后的 Releases 页面](https://gh-proxy.org/https://github.com/Lcfyn/lingnan-timetable/releases/latest)。
+- 发布包使用固定的签名证书，可覆盖安装此前的正式版本并保留登录态和缓存；首次安装或覆盖升级后，请在系统提示中确认安装。
 
 ## 界面预览
 
@@ -31,6 +31,7 @@
 
 只记录面向同学的重要功能变化，小修小补不单独列为版本日志。
 
+- **1.4.0 · 全新圆润界面**：课表、成绩、考试、我的、登录和关于页面全面焕新，采用与官网一致的薄荷青绿配色、阳光渐变、圆角卡片和轻量动效；课程网格、作息编辑与弹窗也同步采用更柔和的圆角样式。原有课表、提醒、成绩与成绩单、考试、导出和更新功能保持不变。
 - **1.3.0 · 岭师助手**：正式更名为「岭师助手」。在「我的 → 学习设置」中用**开学日期**代替手工校准教学周，当前教学周自动推算，历史学期的旧校准数据自动换算。新增「关于岭师助手」和「软件反馈」；关于页包含应用简介、技术栈、免责声明和版本号，反馈弹窗显示联系邮箱，可一键复制或写邮件。
 - **1.2 · 官方成绩单与稳定更新**：成绩页接入教务系统「信息查询 → 学生成绩总表打印」，下载、打印和保存的是学校生成的官方 PDF，并校验正文、拒绝「没有成绩数据」的占位文件。版本更新使用 GitHub Releases，并支持 `gh-proxy.org` 加速访问。
 - **基础版本**：课表为主页、单屏七日视图、当前/下一学期与历史学期切换、成绩查询、考试地点查询、上课提醒、Excel 导出、本机缓存和应用内更新弹窗。

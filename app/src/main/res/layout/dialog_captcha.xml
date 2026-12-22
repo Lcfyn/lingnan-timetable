@@ -5,36 +5,44 @@
     android:layout_height="wrap_content"
     android:gravity="center_horizontal"
     android:orientation="vertical"
-    android:paddingStart="24dp"
-    android:paddingTop="10dp"
-    android:paddingEnd="24dp"
+    android:paddingStart="22dp"
+    android:paddingTop="8dp"
+    android:paddingEnd="22dp"
     android:paddingBottom="4dp">
 
-    <ImageView
-        android:id="@+id/iv_captcha"
-        android:layout_width="240dp"
-        android:layout_height="78dp"
-        android:background="@color/brand_mint_light"
-        android:contentDescription="验证码图片"
-        android:padding="4dp"
-        android:scaleType="fitCenter" />
+    <com.google.android.material.card.MaterialCardView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        app:cardBackgroundColor="@color/input_fill"
+        app:cardCornerRadius="20dp"
+        app:cardElevation="0dp"
+        app:strokeColor="@color/divider"
+        app:strokeWidth="1dp">
+
+        <ImageView
+            android:id="@+id/iv_captcha"
+            android:layout_width="246dp"
+            android:layout_height="82dp"
+            android:contentDescription="验证码图片"
+            android:padding="5dp"
+            android:scaleType="fitCenter" />
+    </com.google.android.material.card.MaterialCardView>
 
     <TextView
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginTop="10dp"
+        android:layout_marginTop="11dp"
+        android:lineSpacingExtra="2dp"
         android:text="请输入图片中的字符（不区分大小写）"
         android:textColor="@color/text_secondary"
         android:textSize="12sp" />
 
     <com.google.android.material.textfield.TextInputLayout
-        style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
+        style="@style/Widget.Lingnan.TextField"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="12dp"
-        android:hint="验证码"
-        app:boxStrokeColor="@color/brand_teal"
-        app:hintTextColor="@color/brand_teal">
+        android:hint="验证码">
 
         <com.google.android.material.textfield.TextInputEditText
             android:id="@+id/et_captcha"
@@ -44,6 +52,7 @@
             android:inputType="textNoSuggestions"
             android:maxLength="8"
             android:singleLine="true"
-            android:textColor="@color/text_primary" />
+            android:textColor="@color/text_primary"
+            android:textSize="15sp" />
     </com.google.android.material.textfield.TextInputLayout>
 </LinearLayout>

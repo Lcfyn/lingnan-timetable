@@ -152,6 +152,7 @@ class GradesFragment : Fragment() {
         }
 
         renderCached()
+        UiMotion.stagger(view, initialDelay = 30L, step = 55L)
         if (report == null) fetch()
     }
 
