@@ -46,6 +46,8 @@
                 app:elevation="0dp"
                 app:itemActiveIndicatorStyle="@style/Widget.Lingnan.NavIndicator"
                 app:itemIconTint="@color/nav_item_color"
+                app:itemPaddingBottom="14dp"
+                app:itemPaddingTop="14dp"
                 app:itemRippleColor="@color/brand_mint"
                 app:itemTextColor="@color/nav_item_color"
                 app:labelVisibilityMode="labeled"

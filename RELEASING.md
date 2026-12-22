@@ -35,6 +35,15 @@ https://gh-proxy.org/https://api.github.com/repos/Lcfyn/lingnan-timetable/releas
 - 不自动下载或安装，不需要 GitHub 账号；失败时静默跳过，不显示原始错误。
 - 更换仓库所有者、名称或加速服务时，同步修改 `app/build.gradle.kts` 的 `updateApiBase` 默认值和相关测试。
 
+## v1.4.2 发布说明（纯文本，可用于 GitHub Release 正文）
+
+```text
+岭师助手 v1.4.2
+
+细节优化
+调整底部导航栏图标的位置，让操作区更协调。
+```
+
 ## v1.4.1 发布说明（纯文本，可用于 GitHub Release 正文）
 
 ```text
