@@ -128,20 +128,25 @@ object TranscriptPolicy {
 
     /**
      * 按官方打印页 dyParamMap 生成成绩总表表单。
-     * 当前 App 不开放打印设置项，因此未勾选的条件明确提交为空字符串。
+     *
+     * 打印弹窗里的页面级筛选控件实际并不存在，教务网页的 jQuery 对它们取值得到空字符串。
+     * 尤其不能把学生列表里的 sfzx 当作筛选码：它是供人阅读的「是/否」，提交后会让教务
+     * 筛选不到任何学生，最终仍返回一个合法但只有「没有成绩数据!」的 PDF。是否在籍等情况
+     * 已经由本页选择的那一行 ids 确定；这里只提交官方真正有值的 ids、培养方案格式和空的
+     * 打印设置项。若教务页面以后给筛选控件加上默认值，也应以其提交代码为准，不能猜显示文案。
      */
     fun transcriptForm(student: TranscriptStudent, formatCode: String): LinkedHashMap<String, String> =
         linkedMapOf(
-            "jg_id" to student.instituteId,
-            "njdm_id" to student.gradeId,
-            "zyh_id" to student.majorId,
-            "bh_id" to student.classId,
-            "xh" to student.studentId,
+            "jg_id" to "",
+            "njdm_id" to "",
+            "zyh_id" to "",
+            "bh_id" to "",
+            "xh" to "",
             "gsdygx" to formatCode,
             "bmlbdm" to "",
             "ids" to student.rowKey,
-            "sfby_dm" to student.graduationStatus,
-            "sfzx" to student.enrollmentStatus,
+            "sfby_dm" to "",
+            "sfzx" to "",
             "shzt" to "",
             "xwshzt" to "",
             "bdykcxzDms" to "",
@@ -245,6 +250,18 @@ object TranscriptPolicy {
         return false
     }
 
+    /**
+     * 服务端可能用 HTTP 200 返回一个合法 PDF，但正文只有「没有成绩数据!」。
+     * 这种文件不能当作打印成功交给用户；确认能解码出成绩单正文且不是该占位结果。
+     */
+    fun hasTranscriptContent(bytes: ByteArray): Boolean {
+        if (!isPdf(bytes)) return false
+        val text = PdfTextReader.extractText(bytes)
+        val compact = text.filterNot { it.isWhitespace() }
+        if (compact.length < MIN_TRANSCRIPT_TEXT_LENGTH) return false
+        return !compact.contains(NO_GRADE_DATA_MARKER)
+    }
+
     fun suggestedFileName(timestampMillis: Long = System.currentTimeMillis()): String {
         val formatter = DateTimeFormatter.ofPattern("yyyyMMdd_HHmm").withZone(ZoneId.systemDefault())
         return "岭南课表-成绩单_${formatter.format(Instant.ofEpochMilli(timestampMillis))}.pdf"
@@ -262,4 +279,8 @@ object TranscriptPolicy {
         val primitive = element.asJsonPrimitive
         return if (primitive.isString || primitive.isNumber || primitive.isBoolean) primitive.asString else ""
     }
+
+    private const val NO_GRADE_DATA_MARKER = "没有成绩数据"
+    private const val MIN_TRANSCRIPT_TEXT_LENGTH = 30
+    const val NO_GRADE_FAILURE = "成绩单生成失败：教务系统返回的成绩单没有成绩数据，请稍后重试。"
 }

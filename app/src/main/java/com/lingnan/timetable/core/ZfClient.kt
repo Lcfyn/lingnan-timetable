@@ -344,13 +344,17 @@ class ZfClient(
                 val response = request("GET", targetPath, headers = headers)
                 raiseIfSessionExpired(response)
                 if (TranscriptPolicy.isPdf(response.body)) {
-                    return TranscriptDocument(
-                        bytes = response.body,
-                        formatLabel = formatLabel,
-                        fileName = TranscriptPolicy.suggestedFileName(),
-                    )
+                    if (TranscriptPolicy.hasTranscriptContent(response.body)) {
+                        return TranscriptDocument(
+                            bytes = response.body,
+                            formatLabel = formatLabel,
+                            fileName = TranscriptPolicy.suggestedFileName(),
+                        )
+                    }
+                    lastMessage = TranscriptPolicy.NO_GRADE_FAILURE
+                } else {
+                    lastMessage = "成绩单 PDF 尚未生成，请稍后重试。"
                 }
-                lastMessage = "成绩单 PDF 尚未生成，请稍后重试。"
             } catch (e: SessionExpiredException) {
                 throw e
             } catch (e: InterruptedException) {

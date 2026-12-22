@@ -49,7 +49,7 @@ class TranscriptPolicyTest {
         val raw = """
             {"items":[
               {"xh":"202400000002","xh_id":"900002","jg_id":"27","njdm_id":"2024","zyh_id":"major-other","bh_id":"class-other","sfby_dm":"0","sfzx":"1"},
-              {"xh":"202400000001","xm":"测试学生","xh_id":"900001","jg_id":"27","njdm_id":"2024","zyh_id":"major-a","bh_id":"class-a","sfby_dm":"0","sfzx":"1","sfzh":"000000000000000000","sjhm":"10000000000"}
+              {"xh":"202400000001","xm":"测试学生","xh_id":"900001","jg_id":"27","njdm_id":"2024","zyh_id":"major-a","bh_id":"class-a","sfby_dm":"0","sfzx":"是","sfzh":"000000000000000000","sjhm":"10000000000"}
             ]}
         """.trimIndent()
         val student = TranscriptPolicy.parseStudent(raw, "202400000001")
@@ -58,17 +58,20 @@ class TranscriptPolicyTest {
         assertEquals("202400000001", student.studentId)
 
         val form = TranscriptPolicy.transcriptForm(student, "10579-zw-mrgs")
-        assertEquals("27", form["jg_id"])
-        assertEquals("2024", form["njdm_id"])
-        assertEquals("major-a", form["zyh_id"])
-        assertEquals("class-a", form["bh_id"])
-        assertEquals("202400000001", form["xh"])
+        // 官方弹窗不存在这些页面级筛选控件，jQuery 提交的是空字符串，而不是列表行里的显示值。
+        // 回归：此前把 sfzx=「是」作为筛选码发送，教务会返回合法但内容为「没有成绩数据!」的 PDF。
+        assertEquals("", form["jg_id"])
+        assertEquals("", form["njdm_id"])
+        assertEquals("", form["zyh_id"])
+        assertEquals("", form["bh_id"])
+        assertEquals("", form["xh"])
         assertEquals("900001", form["ids"])
         assertEquals("10579-zw-mrgs", form["gsdygx"])
-        assertEquals("0", form["sfby_dm"])
-        assertEquals("1", form["sfzx"])
+        assertEquals("", form["sfby_dm"])
+        assertEquals("", form["sfzx"])
         assertEquals("", form["bmlbdm"])
         assertEquals("", form["cjdySzxs"])
+        assertEquals(setOf("ids", "gsdygx"), form.filterValues { it.isNotEmpty() }.keys)
         assertFalse(form.containsKey("wjlx"))
         assertFalse(form.containsKey("sfzh"))
         assertFalse(form.containsKey("sjhm"))
