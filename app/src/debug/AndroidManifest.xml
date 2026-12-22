@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- 仅 debug 包：允许向模拟器宿主机/回环地址的本机测试服务发起明文 HTTP；
+         正式 release 包不包含此配置，仍然只访问 HTTPS。 -->
+    <application android:networkSecurityConfig="@xml/network_security_config" />
+</manifest>

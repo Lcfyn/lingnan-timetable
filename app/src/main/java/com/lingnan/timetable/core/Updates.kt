@@ -1,0 +1,165 @@
+package com.lingnan.timetable.core
+
+import com.google.gson.JsonElement
+import com.google.gson.JsonObject
+import com.google.gson.JsonParser
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import java.net.URI
+import java.util.concurrent.TimeUnit
+
+/** 数字版本号，例如 1.10.0；按段比较，缺失的段按 0 处理。 */
+data class AppVersion(val parts: List<Int>) : Comparable<AppVersion> {
+    override fun compareTo(other: AppVersion): Int {
+        val length = maxOf(parts.size, other.parts.size)
+        for (index in 0 until length) {
+            val result = parts.getOrElse(index) { 0 }.compareTo(other.parts.getOrElse(index) { 0 })
+            if (result != 0) return result
+        }
+        return 0
+    }
+
+    override fun toString(): String = parts.joinToString(".")
+
+    companion object {
+        private val PATTERN = Regex("^[vV]?(\\d+(?:\\.\\d+){0,3})(?:[-+].*)?$")
+
+        fun parse(raw: String): AppVersion? {
+            val match = PATTERN.matchEntire(raw.trim()) ?: return null
+            val numbers = match.groupValues[1].split('.').map { part ->
+                if (part.length > 6) return null
+                part.toIntOrNull() ?: return null
+            }
+            return AppVersion(numbers)
+        }
+    }
+}
+
+data class ReleaseInfo(
+    val tagName: String,
+    val notes: String,
+    val releaseUrl: String,
+    val apkUrl: String?,
+    val draft: Boolean,
+    val prerelease: Boolean,
+)
+
+data class UpdateInfo(
+    val version: String,
+    val notes: String,
+    val releaseUrl: String,
+    val downloadUrl: String,
+    val isDirectApk: Boolean,
+)
+
+/** 从 GitHub Releases API 的 JSON 中提取更新信息，并决定当前安装版本是否需要提示更新。 */
+object UpdatePolicy {
+    const val MAX_NOTES_LENGTH = 1600
+    private const val NO_NOTES = "暂无更新说明。"
+
+    fun parseRelease(json: JsonObject): ReleaseInfo? {
+        val tag = json.stringValue("tag_name")?.trim().orEmpty()
+        if (tag.isBlank()) return null
+        val htmlUrl = json.stringValue("html_url")?.trim().orEmpty()
+        if (!isHttpsUrl(htmlUrl)) return null
+        val assets = (json.get("assets") as? com.google.gson.JsonArray)
+            ?.mapNotNull { it as? JsonObject }
+            .orEmpty()
+        val apkUrl = assets.firstNotNullOfOrNull { asset ->
+            val name = asset.stringValue("name").orEmpty()
+            val url = asset.stringValue("browser_download_url").orEmpty()
+            url.takeIf { name.endsWith(".apk", ignoreCase = true) && isHttpsUrl(it) }
+        }
+        return ReleaseInfo(
+            tagName = tag,
+            notes = json.stringValue("body").orEmpty(),
+            releaseUrl = htmlUrl,
+            apkUrl = apkUrl,
+            draft = json.booleanValue("draft") ?: false,
+            prerelease = json.booleanValue("prerelease") ?: false,
+        )
+    }
+
+    fun availableUpdate(currentVersion: String, release: ReleaseInfo?): UpdateInfo? {
+        if (release == null || release.draft || release.prerelease) return null
+        val current = AppVersion.parse(currentVersion) ?: return null
+        val latest = AppVersion.parse(release.tagName) ?: return null
+        if (latest <= current) return null
+        val notes = release.notes.trim().ifBlank { NO_NOTES }.let { text ->
+            if (text.length > MAX_NOTES_LENGTH) text.take(MAX_NOTES_LENGTH).trimEnd() + "…" else text
+        }
+        val apk = release.apkUrl?.takeIf { isHttpsUrl(it) }
+        return UpdateInfo(
+            version = latest.toString(),
+            notes = notes,
+            releaseUrl = release.releaseUrl,
+            downloadUrl = apk ?: release.releaseUrl,
+            isDirectApk = apk != null,
+        )
+    }
+
+    private fun isHttpsUrl(raw: String): Boolean = runCatching {
+        val uri = URI(raw)
+        uri.scheme.equals("https", ignoreCase = true) && !uri.host.isNullOrBlank()
+    }.getOrDefault(false)
+
+    private fun JsonObject.stringValue(name: String): String? {
+        val element: JsonElement = get(name) ?: return null
+        if (element.isJsonNull || !element.isJsonPrimitive) return null
+        val primitive = element.asJsonPrimitive
+        return if (primitive.isString) primitive.asString else null
+    }
+
+    private fun JsonObject.booleanValue(name: String): Boolean? {
+        val element: JsonElement = get(name) ?: return null
+        if (element.isJsonNull || !element.isJsonPrimitive) return null
+        val primitive = element.asJsonPrimitive
+        return if (primitive.isBoolean) primitive.asBoolean else null
+    }
+}
+
+/**
+ * 读取本仓库最新正式 Release。只读公开的 GitHub API，不发送任何账号、Cookie 或设备信息。
+ * 网络失败、限流、无 Release 或响应异常都静默返回 null，不影响 App 正常使用。
+ */
+class UpdateChecker(
+    private val client: OkHttpClient = defaultClient(),
+    private val apiBase: String = DEFAULT_API_BASE,
+) {
+    fun checkForUpdate(
+        currentVersion: String,
+        owner: String = GITHUB_OWNER,
+        repo: String = GITHUB_REPO,
+    ): UpdateInfo? {
+        val url = apiBase.trimEnd('/') + "/repos/$owner/$repo/releases/latest"
+        val request = Request.Builder()
+            .url(url)
+            .header("Accept", "application/vnd.github+json")
+            .header("User-Agent", "LingnanTimetable-Android")
+            .header("X-GitHub-Api-Version", "2022-11-28")
+            .build()
+        return try {
+            client.newCall(request).execute().use { response ->
+                if (!response.isSuccessful) return null
+                val body = response.body?.string() ?: return null
+                val element = JsonParser.parseString(body)
+                val release = (element as? JsonObject)?.let(UpdatePolicy::parseRelease) ?: return null
+                UpdatePolicy.availableUpdate(currentVersion, release)
+            }
+        } catch (e: Exception) {
+            null
+        }
+    }
+
+    companion object {
+        const val GITHUB_OWNER = "Lcfyn"
+        const val GITHUB_REPO = "lingnan-timetable"
+        const val DEFAULT_API_BASE = "https://api.github.com"
+
+        private fun defaultClient(): OkHttpClient = OkHttpClient.Builder()
+            .connectTimeout(5, TimeUnit.SECONDS)
+            .readTimeout(10, TimeUnit.SECONDS)
+            .callTimeout(15, TimeUnit.SECONDS)
+            .build()
+    }
+}

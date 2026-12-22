@@ -1,0 +1,209 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/page_bg"
+    android:orientation="vertical"
+    android:paddingStart="14dp"
+    android:paddingTop="14dp"
+    android:paddingEnd="14dp"
+    android:paddingBottom="6dp">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="我的课表"
+                android:textColor="@color/text_primary"
+                android:textSize="26sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/tv_timetable_subtitle"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:layout_marginEnd="8dp"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:text="正在加载…"
+                android:textColor="@color/text_secondary"
+                android:textSize="13sp" />
+        </LinearLayout>
+
+        <ImageButton
+            android:id="@+id/btn_refresh_timetable"
+            android:layout_width="42dp"
+            android:layout_height="42dp"
+            android:background="@drawable/bg_round_button"
+            android:contentDescription="刷新课表"
+            android:padding="10dp"
+            android:src="@drawable/ic_refresh"
+            app:tint="@color/brand_teal" />
+    </LinearLayout>
+
+    <ProgressBar
+        android:id="@+id/progress_timetable"
+        style="?android:attr/progressBarStyleHorizontal"
+        android:layout_width="match_parent"
+        android:layout_height="3dp"
+        android:layout_marginTop="6dp"
+        android:indeterminate="true"
+        android:indeterminateTint="@color/brand_teal"
+        android:visibility="gone" />
+
+    <TextView
+        android:id="@+id/tv_week_warning"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="6dp"
+        android:background="@drawable/bg_warning"
+        android:lineSpacingExtra="2dp"
+        android:padding="8dp"
+        android:textColor="@color/warning_text"
+        android:textSize="12sp"
+        android:visibility="gone" />
+
+    <!-- 第一行放学期与“本周”，第二行单独放周次切换，避免几个控件挤在同一行。 -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="10dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btn_term_timetable"
+            style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+            android:layout_width="wrap_content"
+            android:layout_height="34dp"
+            android:insetTop="0dp"
+            android:insetBottom="0dp"
+            android:maxLines="1"
+            android:minWidth="0dp"
+            android:paddingStart="12dp"
+            android:paddingEnd="12dp"
+            android:text="学期"
+            android:textAllCaps="false"
+            android:textColor="@color/brand_teal"
+            android:textSize="12sp"
+            app:backgroundTint="@color/surface"
+            app:cornerRadius="17dp"
+            app:strokeColor="@color/brand_teal"
+            app:strokeWidth="1dp" />
+
+        <Space
+            android:layout_width="0dp"
+            android:layout_height="1dp"
+            android:layout_weight="1" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btn_current_week"
+            android:layout_width="wrap_content"
+            android:layout_height="34dp"
+            android:layout_marginStart="10dp"
+            android:insetTop="0dp"
+            android:insetBottom="0dp"
+            android:minWidth="0dp"
+            android:paddingStart="13dp"
+            android:paddingEnd="13dp"
+            android:text="回到本周"
+            android:textAllCaps="false"
+            android:textColor="@color/brand_teal"
+            android:textSize="12sp"
+            app:backgroundTint="@color/surface"
+            app:cornerRadius="17dp"
+            app:strokeColor="@color/divider"
+            app:strokeWidth="1dp" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="6dp"
+        android:gravity="center_horizontal"
+        android:orientation="horizontal">
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btn_prev_week"
+            android:layout_width="34dp"
+            android:layout_height="30dp"
+            android:layout_marginEnd="10dp"
+            android:insetTop="0dp"
+            android:insetBottom="0dp"
+            android:minWidth="0dp"
+            android:padding="0dp"
+            android:text="‹"
+            android:textAllCaps="false"
+            android:textColor="@color/brand_teal_dark"
+            android:textSize="22sp"
+            app:backgroundTint="@color/brand_mint"
+            app:cornerRadius="10dp" />
+
+        <TextView
+            android:id="@+id/tv_week_label"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:gravity="center"
+            android:minWidth="68dp"
+            android:text="第 1 周"
+            android:textColor="@color/text_primary"
+            android:textSize="14sp"
+            android:textStyle="bold" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btn_next_week"
+            android:layout_width="34dp"
+            android:layout_height="30dp"
+            android:layout_marginStart="10dp"
+            android:insetTop="0dp"
+            android:insetBottom="0dp"
+            android:minWidth="0dp"
+            android:padding="0dp"
+            android:text="›"
+            android:textAllCaps="false"
+            android:textColor="@color/brand_teal_dark"
+            android:textSize="22sp"
+            app:backgroundTint="@color/brand_mint"
+            app:cornerRadius="10dp" />
+    </LinearLayout>
+
+    <!-- 去掉滚动容器、卡片和重复课程列表，让七天课表直接铺满剩余空间并完整显示。 -->
+    <FrameLayout
+        android:id="@+id/timetable_container"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_marginTop="8dp"
+        android:layout_weight="1">
+
+        <com.lingnan.timetable.ui.TimetableGridView
+            android:id="@+id/timetable_grid"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent" />
+
+        <TextView
+            android:id="@+id/tv_timetable_empty"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center"
+            android:gravity="center"
+            android:lineSpacingExtra="4dp"
+            android:padding="24dp"
+            android:text="还没有课表数据\n点击右上角刷新，或切换学期后重试。"
+            android:textColor="@color/text_secondary"
+            android:textSize="14sp"
+            android:visibility="gone" />
+    </FrameLayout>
+</LinearLayout>

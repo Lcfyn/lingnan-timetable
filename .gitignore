@@ -1,0 +1,16 @@
+# Gradle / Android build outputs
+.gradle/
+build/
+app/build/
+*.iml
+.idea/
+local.properties
+
+# Local release signing material — never publish these
+keystore.properties
+keystore/
+*.jks
+*.keystore
+
+# Local build logs
+*.log
