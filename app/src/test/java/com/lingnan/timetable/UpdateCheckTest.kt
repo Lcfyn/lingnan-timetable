@@ -3,6 +3,7 @@ package com.lingnan.timetable
 import com.google.gson.JsonObject
 import com.google.gson.JsonParser
 import com.lingnan.timetable.core.AppVersion
+import com.lingnan.timetable.core.GitHubAcceleration
 import com.lingnan.timetable.core.UpdateChecker
 import com.lingnan.timetable.core.UpdatePolicy
 import org.junit.Assert.assertEquals
@@ -114,13 +115,41 @@ class UpdateCheckTest {
             val update = checker.checkForUpdate("1.0.2")
             assertNotNull(update)
             assertEquals("1.1.0", update!!.version)
-            assertEquals(apkUrl, update.downloadUrl)
+            assertEquals(GitHubAcceleration.wrap(apkUrl), update.downloadUrl)
+            assertEquals(GitHubAcceleration.wrap(releaseUrl), update.releaseUrl)
             val request = server.requests.toString()
             assertTrue(request, request.contains("/repos/${UpdateChecker.GITHUB_OWNER}/${UpdateChecker.GITHUB_REPO}/releases/latest"))
             assertTrue(request, request.contains("application/vnd.github+json", ignoreCase = true))
             assertTrue(request, request.contains("LingnanTimetable-Android"))
             assertNull(checker.checkForUpdate("1.1.0"))
         }
+    }
+
+    @Test
+    fun defaultApiDownloadAndReleaseLinksUseGhProxy() {
+        assertEquals("https://gh-proxy.org/https://api.github.com", UpdateChecker.DEFAULT_API_BASE)
+        assertEquals(
+            "https://gh-proxy.org/https://api.github.com/repos/Lcfyn/lingnan-timetable/releases/latest",
+            UpdateChecker.latestReleaseUrl(),
+        )
+        assertEquals("https://gh-proxy.org/$apkUrl", GitHubAcceleration.wrap(apkUrl))
+        assertEquals("https://gh-proxy.org/$releaseUrl", GitHubAcceleration.wrap(releaseUrl))
+        assertEquals(
+            "https://gh-proxy.org/https://objects.githubusercontent.com/releases/app.apk",
+            GitHubAcceleration.wrap("https://gh-proxy.org/https://objects.githubusercontent.com/releases/app.apk"),
+        )
+        assertEquals(
+            "https://objects.githubusercontent.com/releases/app.apk",
+            GitHubAcceleration.wrap("https://objects.githubusercontent.com/releases/app.apk"),
+        )
+        assertEquals("http://127.0.0.1:8080/latest", GitHubAcceleration.wrap("http://127.0.0.1:8080/latest"))
+        assertEquals("https://example.com/app.apk", GitHubAcceleration.wrap("https://example.com/app.apk"))
+        assertEquals("not a url", GitHubAcceleration.wrap("not a url"))
+
+        val update = UpdatePolicy.availableUpdate("1.0.2", UpdatePolicy.parseRelease(releaseJson()))!!
+        val accelerated = GitHubAcceleration.wrapUpdate(update)
+        assertEquals("https://gh-proxy.org/$apkUrl", accelerated.downloadUrl)
+        assertEquals("https://gh-proxy.org/$releaseUrl", accelerated.releaseUrl)
     }
 
     @Test

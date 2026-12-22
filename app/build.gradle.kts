@@ -5,8 +5,9 @@ plugins {
     id("org.jetbrains.kotlin.android")
 }
 
-// 正式构建默认请求 GitHub 的公开 API；本地联调时可用 -PupdateApiBase=... 覆盖。
-val updateApiBase = providers.gradleProperty("updateApiBase").orElse("https://api.github.com")
+// 正式构建默认经 gh-proxy.org 请求 GitHub 公开 API；本地联调时可用 -PupdateApiBase=... 覆盖。
+val updateApiBase = providers.gradleProperty("updateApiBase")
+    .orElse("https://gh-proxy.org/https://api.github.com")
 
 val keystoreProperties = Properties().apply {
     val file = rootProject.file("keystore.properties")
@@ -22,8 +23,8 @@ android {
         applicationId = "com.lingnan.timetable"
         minSdk = 26
         targetSdk = 35
-        versionCode = 4
-        versionName = "1.1.0"
+        versionCode = 5
+        versionName = "1.2.0"
         buildConfigField("String", "UPDATE_API_BASE", "\"${updateApiBase.get()}\"")
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"

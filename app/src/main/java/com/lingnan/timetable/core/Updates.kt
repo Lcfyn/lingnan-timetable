@@ -52,6 +52,26 @@ data class UpdateInfo(
     val isDirectApk: Boolean,
 )
 
+/** 国内网络访问 GitHub 时统一走 gh-proxy.org 加速；仅改写 GitHub 的 HTTPS 地址。 */
+object GitHubAcceleration {
+    const val PROXY_PREFIX = "https://gh-proxy.org/"
+    private val GITHUB_HOSTS = setOf("github.com", "api.github.com")
+
+    fun wrap(url: String): String {
+        val raw = url.trim()
+        if (raw.startsWith(PROXY_PREFIX)) return raw
+        val uri = runCatching { URI(raw) }.getOrNull() ?: return raw
+        val github = uri.scheme.equals("https", ignoreCase = true) &&
+            GITHUB_HOSTS.any { uri.host.equals(it, ignoreCase = true) }
+        return if (github) PROXY_PREFIX + raw else raw
+    }
+
+    fun wrapUpdate(info: UpdateInfo): UpdateInfo = info.copy(
+        releaseUrl = wrap(info.releaseUrl),
+        downloadUrl = wrap(info.downloadUrl),
+    )
+}
+
 /** 从 GitHub Releases API 的 JSON 中提取更新信息，并决定当前安装版本是否需要提示更新。 */
 object UpdatePolicy {
     const val MAX_NOTES_LENGTH = 1600
@@ -120,6 +140,7 @@ object UpdatePolicy {
 
 /**
  * 读取本仓库最新正式 Release。只读公开的 GitHub API，不发送任何账号、Cookie 或设备信息。
+ * API、下载链接和发布页统一经 gh-proxy.org 加速，返回给界面的地址均已可直接访问。
  * 网络失败、限流、无 Release 或响应异常都静默返回 null，不影响 App 正常使用。
  */
 class UpdateChecker(
@@ -131,7 +152,7 @@ class UpdateChecker(
         owner: String = GITHUB_OWNER,
         repo: String = GITHUB_REPO,
     ): UpdateInfo? {
-        val url = apiBase.trimEnd('/') + "/repos/$owner/$repo/releases/latest"
+        val url = latestReleaseUrl(apiBase, owner, repo)
         val request = Request.Builder()
             .url(url)
             .header("Accept", "application/vnd.github+json")
@@ -144,7 +165,7 @@ class UpdateChecker(
                 val body = response.body?.string() ?: return null
                 val element = JsonParser.parseString(body)
                 val release = (element as? JsonObject)?.let(UpdatePolicy::parseRelease) ?: return null
-                UpdatePolicy.availableUpdate(currentVersion, release)
+                UpdatePolicy.availableUpdate(currentVersion, release)?.let(GitHubAcceleration::wrapUpdate)
             }
         } catch (e: Exception) {
             null
@@ -154,7 +175,13 @@ class UpdateChecker(
     companion object {
         const val GITHUB_OWNER = "Lcfyn"
         const val GITHUB_REPO = "lingnan-timetable"
-        const val DEFAULT_API_BASE = "https://api.github.com"
+        const val DEFAULT_API_BASE = "https://gh-proxy.org/https://api.github.com"
+
+        fun latestReleaseUrl(
+            apiBase: String = DEFAULT_API_BASE,
+            owner: String = GITHUB_OWNER,
+            repo: String = GITHUB_REPO,
+        ): String = apiBase.trimEnd('/') + "/repos/$owner/$repo/releases/latest"
 
         private fun defaultClient(): OkHttpClient = OkHttpClient.Builder()
             .connectTimeout(5, TimeUnit.SECONDS)

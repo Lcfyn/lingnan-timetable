@@ -217,6 +217,169 @@ class ZfClient(
         throw ApiException("考试查询失败：${lastError.ifBlank { "教务系统接口暂时不可用" }}。请稍后重试。")
     }
 
+    /**
+     * 从教务系统「信息查询 → 学生成绩总表打印」生成并下载官方 PDF 成绩单。
+     * 动态读取当前账号可选成绩单格式，不硬编码学校代码；兼容带 `/jwglxt` 前缀的部署。
+     */
+    fun fetchTranscriptPdf(): TranscriptDocument {
+        var lastMessage = ""
+        for (prefix in TRANSCRIPT_PREFIXES) {
+            try {
+                return fetchTranscriptPdf(prefix)
+            } catch (e: SessionExpiredException) {
+                throw e
+            } catch (e: InterruptedException) {
+                Thread.currentThread().interrupt()
+                throw ApiException("成绩单生成已取消。")
+            } catch (e: Exception) {
+                lastMessage = e.message.orEmpty()
+            }
+        }
+        throw ApiException(TranscriptPolicy.failureMessage(lastMessage))
+    }
+
+    private fun fetchTranscriptPdf(prefix: String): TranscriptDocument {
+        val headers = transcriptHeaders(prefix)
+        val time = System.currentTimeMillis().toString()
+        val viewQuery = linkedMapOf(
+            "dyly" to "dy",
+            "time" to time,
+            "gnmkdm" to TranscriptPolicy.GNMKDM,
+        )
+        val view = request(
+            "POST",
+            prefix + TRANSCRIPT_VIEW_PATH,
+            params = viewQuery,
+            form = linkedMapOf("time" to time, "gnmkdm" to TranscriptPolicy.GNMKDM),
+            headers = headers,
+        )
+        raiseIfSessionExpired(view)
+        var formats = TranscriptPolicy.parseFormats(view.text)
+        if (formats.isEmpty()) {
+            // 部分部署要求先带 mapper 字段探查一次，View 页面才会返回可选成绩单格式。
+            val probe = request(
+                "POST",
+                prefix + TRANSCRIPT_VIEW_PATH,
+                params = viewQuery,
+                form = linkedMapOf(
+                    "mapper[jg_id]" to "jg_id",
+                    "mapper[zyh_id]" to "zyh_id",
+                    "mapper[bh_id]" to "bh_id",
+                    "mapper[njdm_id]" to "njdm_id",
+                ),
+                headers = headers,
+            )
+            raiseIfSessionExpired(probe)
+            formats = TranscriptPolicy.parseFormats(probe.text)
+        }
+        val format = formats.firstOrNull()
+            ?: throw ApiException("未找到可用的成绩单格式，可能当前暂未开放成绩单打印。")
+
+        val fields = linkedMapOf(
+            "gsdygx" to format.code,
+            "ids" to "",
+            "bdykcxzDms" to "",
+            "cytjkcxzDms" to "",
+            "cytjkclbDms" to "",
+            "cytjkcgsDms" to "",
+            "bjgbdykcxzDms" to "",
+            "bjgbdyxxkcxzDms" to "",
+            "djksxmDms" to "",
+            "cjbzmcDms" to "",
+            "zdyfsxmDms" to "",
+            "bdymaxcjbzmcDms" to "",
+            "cjdySzxs" to "",
+            "wjlx" to "pdf",
+        )
+        val policyFields = LinkedHashMap(fields).apply { remove("wjlx") }
+        val query = linkedMapOf("gnmkdm" to TranscriptPolicy.GNMKDM)
+        transcriptStep(prefix, TRANSCRIPT_WINDOW_PATH, query, linkedMapOf("xh" to ""), headers)
+        transcriptStep(prefix, TRANSCRIPT_COUNT_PATH, query, policyFields, headers)
+        transcriptStep(prefix, TRANSCRIPT_FILETYPE_PATH, query, policyFields, headers)
+        transcriptStep(
+            prefix,
+            TRANSCRIPT_COMMON_PATH,
+            query,
+            linkedMapOf("gnmkdm" to TranscriptPolicy.GNMKDM),
+            headers,
+        )
+        val fileResponse = transcriptStep(prefix, TRANSCRIPT_LIST_PATH, query, fields, headers)
+        transcriptStep(
+            prefix,
+            TRANSCRIPT_PROGRESS_PATH,
+            query,
+            linkedMapOf("key" to "score_print_processed", "gnmkdm" to TranscriptPolicy.GNMKDM),
+            headers,
+        )
+        val rawTarget = TranscriptPolicy.extractDownloadPath(fileResponse.text)
+            ?: throw ApiException("教务系统未返回成绩单文件，可能当前暂未开放成绩单打印。")
+        val target = TranscriptPolicy.resolveDownloadPath(rawTarget, prefix, targetHost)
+            ?: throw ApiException("教务系统返回的成绩单下载地址无效，请稍后重试。")
+        return downloadTranscript(target, format.label, headers)
+    }
+
+    private fun transcriptStep(
+        prefix: String,
+        path: String,
+        query: Map<String, String>,
+        form: Map<String, String>,
+        headers: Map<String, String>,
+    ): HttpResult {
+        val response = request("POST", prefix + path, params = query, form = form, headers = headers)
+        raiseIfSessionExpired(response)
+        return response
+    }
+
+    private fun transcriptHeaders(prefix: String): Map<String, String> {
+        val index = targetUrl(
+            prefix + TRANSCRIPT_INDEX_PATH,
+            mapOf("gnmkdm" to TranscriptPolicy.GNMKDM, "layout" to "default"),
+        )
+        return linkedMapOf(
+            "Accept" to "text/html, application/xhtml+xml, application/json;q=0.9, */*;q=0.8",
+            "X-Requested-With" to "XMLHttpRequest",
+            "Referer" to webVpn.targetUrl(index),
+        )
+    }
+
+    private fun downloadTranscript(
+        targetPath: String,
+        formatLabel: String,
+        headers: Map<String, String>,
+    ): TranscriptDocument {
+        var lastMessage = ""
+        for (attempt in 0 until TRANSCRIPT_DOWNLOAD_ATTEMPTS) {
+            try {
+                val response = request("GET", targetPath, headers = headers)
+                raiseIfSessionExpired(response)
+                if (TranscriptPolicy.isPdf(response.body)) {
+                    return TranscriptDocument(
+                        bytes = response.body,
+                        formatLabel = formatLabel,
+                        fileName = TranscriptPolicy.suggestedFileName(),
+                    )
+                }
+                lastMessage = "成绩单 PDF 尚未生成，请稍后重试。"
+            } catch (e: SessionExpiredException) {
+                throw e
+            } catch (e: InterruptedException) {
+                Thread.currentThread().interrupt()
+                throw ApiException("成绩单生成已取消。")
+            } catch (e: Exception) {
+                lastMessage = e.message.orEmpty()
+            }
+            if (attempt < TRANSCRIPT_DOWNLOAD_ATTEMPTS - 1) {
+                try {
+                    Thread.sleep(700L * (attempt + 1))
+                } catch (e: InterruptedException) {
+                    Thread.currentThread().interrupt()
+                    throw ApiException("成绩单生成已取消。")
+                }
+            }
+        }
+        throw ApiException(lastMessage.ifBlank { "成绩单 PDF 尚未生成，请稍后重试。" })
+    }
+
     private fun parseJsonObject(text: String): JsonObject {
         return try {
             val element = JsonParser.parseString(text)
@@ -243,6 +406,16 @@ class ZfClient(
         const val SSO_ENTRY_PATH = "/sso/jziotlogin"
         const val PUBLIC_KEY_PATH = "/xtgl/login_getPublicKey.html"
         const val SCHEDULE_PATH = "/kbcx/xskbcx_cxXsKb.html"
+        private const val TRANSCRIPT_INDEX_PATH = "/bysxxcx/xscjzbdy_cxXscjzbdyIndex.html"
+        private const val TRANSCRIPT_VIEW_PATH = "/bysxxcx/xscjzbdy_dyXscjzbView.html"
+        private const val TRANSCRIPT_WINDOW_PATH = "/bysxxcx/xscjzbdy_dyCjdyszxView.html"
+        private const val TRANSCRIPT_COUNT_PATH = "/xtgl/bysxxcx/xscjzbdy_cxXsCount.html"
+        private const val TRANSCRIPT_FILETYPE_PATH = "/bysxxcx/xscjzbdy_cxGswjlx.html"
+        private const val TRANSCRIPT_COMMON_PATH = "/common/common_cxJwxtxx.html"
+        private const val TRANSCRIPT_LIST_PATH = "/bysxxcx/xscjzbdy_dyList.html"
+        private const val TRANSCRIPT_PROGRESS_PATH = "/xtgl/progress_cxProgressStatus.html"
+        private val TRANSCRIPT_PREFIXES = listOf("", "/jwglxt")
+        private const val TRANSCRIPT_DOWNLOAD_ATTEMPTS = 3
 
         fun termToXqm(term: Int): String = when (term) {
             1 -> "3"

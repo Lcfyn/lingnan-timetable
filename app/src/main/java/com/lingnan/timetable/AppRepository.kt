@@ -12,6 +12,7 @@ import com.lingnan.timetable.core.PersistentCookieJar
 import com.lingnan.timetable.core.Terms
 import com.lingnan.timetable.core.TimetablePolicy
 import com.lingnan.timetable.core.TimetableParser
+import com.lingnan.timetable.core.TranscriptDocument
 import com.lingnan.timetable.core.WeekCalculator
 import com.lingnan.timetable.core.WebVpnAuth
 import com.lingnan.timetable.core.WebVpnClient
@@ -137,6 +138,11 @@ class AppRepository(context: Context) {
         prefs.getString(key("grades", year, term), null)?.let {
             runCatching { gson.fromJson(it, GradeReport::class.java) }.getOrNull()
         }
+
+    /** 实时向教务系统申请官方成绩单；文件含个人成绩，不落盘到 App 缓存。 */
+    suspend fun fetchTranscript(): Result<TranscriptDocument> = ioResult {
+        zf.fetchTranscriptPdf()
+    }
 
     suspend fun refreshExams(year: Int, term: Int): Result<ExamReport> = ioResult {
         val raw = zf.fetchExamsRaw(year, term)

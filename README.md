@@ -4,8 +4,10 @@
 
 - **完全免费**：没有账号系统、付费功能、广告或统计 SDK，也不需要把密码交给任何第三方服务器。
 - **原生 Android**：Kotlin + 经典 View，最低 Android 8.0（API 26），安装包约 5.5 MB。
-- **当前版本**：`1.1.0`（versionCode 4），包名 `com.lingnan.timetable`。
-- **安装包**：`../release/LingnanTimetable-v1.1.0.apk`（发布密钥 v2 签名；校验值见同目录 `SHA256SUMS.txt`）。
+- **当前版本**：`1.2.0`（versionCode 5），包名 `com.lingnan.timetable`。
+- **安装包**：`../release/LingnanTimetable-v1.2.0.apk`（发布密钥 v2 签名；校验值见同目录 `SHA256SUMS.txt`）。
+- **1.2.0 成绩单打印**：成绩页新增「成绩单打印」，实时从教务系统「信息查询 → 学生成绩总表打印」读取当前账号可打印的成绩单格式并申请生成官方 PDF；成功后可直接调用系统打印服务，或通过系统文件选择器保存 PDF。成绩单只在内存中处理，不写入 App 缓存。
+- **1.2.0 GitHub 加速**：版本检查默认走 `https://gh-proxy.org/https://api.github.com/repos/Lcfyn/lingnan-timetable/releases/latest`，Release 里的 APK 下载链接和发布页链接也自动套用 `https://gh-proxy.org/` 前缀，方便无法直连 GitHub 的网络。学校教务请求不会经过该加速服务。
 - **1.1.0 查询提示修复**：查询未来学期（如下一学期）时，如果学校返回空课表、非预期数据或请求失败，App 统一显示 **“查询失败或课表未开放查询”**，不再显示空表格或原始接口错误；旧版本留下的空课表缓存也不会被当作有效课表展示。当前及历史学期的正常查询保持原逻辑。
 - **1.1.0 版本更新提醒**：App 启动时扫描 GitHub 最新 Release。如果发布了比当前安装版本更新的正式版本，会弹窗显示当前版本、最新版本与更新说明；点「立即更新」会打开系统浏览器下载 APK（没有 APK 附件时打开 Release 页面），不会静默安装或强制更新。
 - **1.0.2 下一学期选择**：学期列表加入下一学期（当前第一学期可选同学年第二学期，当前第二学期可选下一学年第一学期），保留当前与历史学期；首次打开仍默认当前学期。查看未来学期时课表从第 1 周开始，提醒排程仍按实际当前学期计算；课表、成绩、考试三个页面共用该选择器。
@@ -41,6 +43,10 @@
 - 按学年学期查询并缓存成绩，展示课程、成绩、绩点、学分、课程性质、教师、考核方式等。
 - 成绩页汇总课程数、总学分、加权成绩、加权平均绩点（仅按实际存在数值的课程计算）。
 - 「导出成绩（Excel）」生成真正的 `.xlsx` 文件，可保存到系统文件选择器中的位置。
+- **「成绩单打印」**的数据来源是教务系统「信息查询 → 学生成绩总表打印」。App 会实时打开官方成绩单页面，读取当前账号可选的成绩单格式，按教务系统的生成流程提交请求，并下载官方生成的 PDF；不使用 App 自己排版的替代表格，也不硬编码某一种成绩单格式。
+- 获取成功后弹出「成绩单已生成」，显示格式与文件大小，可选择 **「打印」**（调用 Android 系统 `PrintManager`，由系统打印服务完成打印或另存为 PDF）或 **「保存 PDF」**（调用系统文件选择器保存到用户选择的位置）。
+- 成绩单属于个人敏感信息：PDF 字节仅在内存中用于当次打印或保存，不写入 App 缓存/SharedPreferences，也不上传到第三方；只有用户在系统界面确认保存时才会写入所选位置。
+- 成绩单功能需要已登录、有可用网络且教务当前开放成绩单打印。会话失效仍会提示重新登录；未开放、格式列表为空、生成失败或网络异常时显示友好提示，不显示服务器 HTML/JSON 原文。
 
 ### 考试地点查询
 - 按学年学期查询考试安排，展示考试名称、时间、校区与教室地点、座位、考试形式、教师等。
@@ -59,10 +65,10 @@
 - 导出文件包含表头、数据列、自定义列宽、表头样式及冻结首行。
 
 ### 版本更新提醒
-- 更新源默认为 `https://api.github.com/repos/Lcfyn/lingnan-timetable/releases/latest`（仓库及 Release 需先发布到 GitHub；可在构建时通过 `updateApiBase` 覆盖 API 根地址）。
+- 更新源默认为经加速的 `https://gh-proxy.org/https://api.github.com/repos/Lcfyn/lingnan-timetable/releases/latest`。`GitHubAcceleration.wrap()` 只对 `https://github.com/...` 和 `https://api.github.com/...` 加 `https://gh-proxy.org/` 前缀（已带前缀不重复），并把 Release 信息中的 APK 下载地址与发布页地址一并转换为加速地址；本地联调用的 `http://127.0.0.1`、`http://10.0.2.2` 不经过加速。可在构建时通过 `updateApiBase` 覆盖 API 根地址（例如直连 `https://api.github.com`）。
 - 每次启动进入前台时检查一次，同一次运行中两次检查至少间隔 6 小时；只读取 Release 元数据，不读取账号、学号、课表或本机文件。
 - 只比较正式版本的 `tag_name`（例如 `v1.1.0`）；草稿、预发布版本、相同版本和旧版本都不会弹窗。比较按数字逐段进行，因此 `1.10.0` 会正确大于 `1.9.0`。
-- 有新版本时弹窗显示「发现新版本 vX.Y.Z」、当前安装版本、最新版本与 Release 更新说明。点「立即更新」用系统浏览器打开该 Release 的 HTTPS APK 附件下载地址；没有 APK 附件时打开 Release 页面。是否下载安装由用户在浏览器/系统中确认，App 不会自动安装。
+- 有新版本时弹窗显示「发现新版本 vX.Y.Z」、当前安装版本、最新版本与 Release 更新说明。点「立即更新」用系统浏览器打开该 Release 的 HTTPS APK 附件下载地址（经 `gh-proxy.org` 加速）；没有 APK 附件时打开 Release 页面（同样加速）。是否下载安装由用户在浏览器/系统中确认，App 不会自动安装。
 - 检查失败（断网、超时、GitHub 限流、返回异常等）会静默跳过，不影响登录、查课表或本地提醒；下次启动再检查。
 
 ### 账号与隐私
@@ -71,16 +77,16 @@
 - 登录 Cookie、课表/成绩/考试缓存保存在应用私有目录（其他普通应用无法读取），`android:allowBackup="false"`。
 - 退出登录会清除 Cookie 和全部个人课表、成绩、考试缓存并取消已排程的提醒，但保留作息时间与提醒偏好，且会在登录页保留学号便于下次登录。
 - 所有学校网页请求走 `https://csvpn.lingnan.edu.cn` 原生复现 WebVPN/CAS 协议，再通过 WebVPN 网关访问正方教务；没有引入 WebView 自动填密码或绕过验证码。学校要求验证码时由用户手动输入图片验证码。
-- 版本检查仅向 GitHub Releases API 发送普通的 HTTPS 元数据请求（带有应用标识 `LingnanTimetable-Android`），不携带任何学校账号、Cookie、成绩或设备标识；GitHub 作为第三方仍会看到常规网络请求信息（如 IP 地址）。
+- 版本检查仅发送普通的 HTTPS Release 元数据请求（带有应用标识 `LingnanTimetable-Android`），不携带任何学校账号、Cookie、成绩或设备标识。默认经第三方 `gh-proxy.org` 转发到 GitHub API，点击更新时浏览器也从该加速服务下载 Release 附件；GitHub 与 `gh-proxy.org` 会看到常规网络请求信息（如 IP 地址、User-Agent）。除更新检查/下载外，学校教务和成绩单请求不经过 `gh-proxy.org`。
 - 应用不包含广告、统计或追踪 SDK；依赖只有 AndroidX/Material、OkHttp、Gson 和 Kotlin 协程。
 
 ## 安装与使用
 
-1. 在 Android 8.0 及以上手机浏览器中下载随附的 `LingnanTimetable-v1.1.0.apk`，允许浏览器「安装未知应用」后安装。当前版本是自签名发布包；已安装 v1.0.0、v1.0.1 或 v1.0.2 的同学可直接覆盖安装 v1.1.0（同一发布密钥），首次安装也无需卸载其他应用；以后升级必须使用同一个发布密钥签名。收到更新弹窗后点「立即更新」会在浏览器打开下载页，下载完成后仍需在系统中确认安装。
+1. 在 Android 8.0 及以上手机浏览器中下载随附的 `LingnanTimetable-v1.2.0.apk`，允许浏览器「安装未知应用」后安装。当前版本是自签名发布包；已安装 v1.0.0、v1.0.1、v1.0.2 或 v1.1.0 的同学可直接覆盖安装 v1.2.0（同一发布密钥），首次安装也无需卸载其他应用；以后升级必须使用同一个发布密钥签名。收到更新弹窗后点「立即更新」会在浏览器打开下载页（经 `gh-proxy.org`），下载完成后仍需在系统中确认安装。
 2. 打开「岭南课表」，输入学号与学校**统一身份认证密码**，点击登录。不是正方教务的单独密码。
 3. 若学校要求验证码，在弹窗中按图片输入；验证码错误会自动刷新重试，可取消后重新登录。连续输错账号密码可能触发学校安全策略，请确认后再试。
 4. 登录后进入课表页，按提示授予通知权限；在「我的」开启提醒、检查精确闹钟权限，并按学校校历校准本周是第几周。
-5. 若需查询成绩、考试，可在对应页面选择学年学期并点击刷新。首次查询需要网络，之后即使断网也能查看已缓存内容。
+5. 若需查询成绩、考试，可在对应页面选择学年学期并点击刷新。首次查询需要网络，之后即使断网也能查看已缓存内容。打印官方成绩单时，在「成绩」页点「成绩单打印」；生成成功后点「打印」调起系统打印服务，或「保存 PDF」后自行保存/打印。
 6. 在部分厂商系统（小米、华为、OPPO、vivo 等）上，如希望提醒准时，建议在系统设置中允许 App 自启动/后台运行并将省电策略设为不受限制。不要将 App 强行停止。
 
 ## 构建与测试
@@ -97,7 +103,7 @@ cd F:\word\lingnan-android
 
 - JDK 17 及以上（当前使用 JDK 21）、Android SDK platform 35 与 build-tools 35.0.0。
 - 首次运行需要联网下载 Gradle 8.9、AGP 8.7.0、Kotlin 2.0.21 及 AndroidX/OkHttp/Gson 依赖；`--offline` 在缺少 `aapt2-8.7.0-12006047` 缓存时会失败。
-- 单元测试：`.\gradlew.bat testDebugUnitTest --console=plain`。当前为 **27 个 JVM 单元测试**：密码协议 4 个、课表/成绩/考试解析与学期/查询工具 10 个、XLSX 2 个、未来学期错误归一化 5 个、版本比较与 GitHub Release 解析 6 个，全部通过。
+- 单元测试：`.\gradlew.bat testDebugUnitTest --console=plain`。当前为 **34 个 JVM 单元测试**：密码协议 4 个、课表/成绩/考试解析与学期/查询工具 10 个、XLSX 2 个、未来学期错误归一化 5 个、成绩单格式解析/下载路径/错误文案 6 个、版本比较/GitHub Release 解析与加速地址 7 个，全部通过。
 - 发布构建输出：`app/build/outputs/apk/release/app-release.apk`。
 - 调试构建：`.\gradlew.bat assembleDebug`，输出 `app/build/outputs/apk/debug/app-debug.apk`。
 - 默认发布构建只允许 HTTPS 访问 GitHub API。若需在本地联调更新弹窗，可显式覆盖 API 根地址：`.\gradlew.bat assembleDebug -PupdateApiBase=http://10.0.2.2:8766 --console=plain`。只有 debug 构建允许对 `10.0.2.2`/`127.0.0.1` 使用明文 HTTP，release 不包含该测试配置；交付 APK 不使用该覆盖参数。
@@ -118,12 +124,13 @@ app/src/main/java/com/lingnan/timetable/
 │   ├── Crypto.kt                   WebVPN 主机加密、CAS AES-CBC、正方 RSA
 │   ├── Http.kt                     WebVPN 客户端、持久 CookieJar、HTML 清洗
 │   ├── WebVpnAuth.kt               WebVPN + CAS 登录、验证码桥接、错误文案
-│   ├── ZfClient.kt                 正方 SSO 入口、课表/成绩/考试请求
+│   ├── ZfClient.kt                 正方 SSO 入口、课表/成绩/考试/官方成绩单请求
 │   ├── TimetableParser.kt          课表 JSON → Timetable
 │   ├── GradeExamParsers.kt         成绩/考试 JSON → 报告
 │   ├── Terms.kt                    学期估算、周次计算、作息时间
 │   ├── TimetablePolicy.kt          未来学期空结果/错误归一化与固定提示文案
-│   ├── Updates.kt                  版本号比较、Release 解析、更新地址规则与 GitHub 检查器
+│   ├── Transcript.kt               官方成绩单格式解析、下载地址校验与 PDF 内容校验
+│   ├── Updates.kt                  版本号比较、Release 解析、GitHub 加速与更新检查器
 │   └── ...
 ├── export/XlsxExporter.kt          课表、成绩的 .xlsx 导出
 ├── reminder/                       本机闹钟排程、通知/开机接收器
