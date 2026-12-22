@@ -6,7 +6,7 @@
 
 ## 官方网站
 
-访问 [岭师助手官网](https://lingshi.185-199-108-153.sslip.io/)：查看应用简介、界面预览、Android 安装包下载（支持 `gh-proxy.org` 加速）和常见问题。官网是纯静态页面，源码位于本仓库的 `docs/` 目录，由 GitHub Pages 托管，域名通过 sslip.io 解析。
+访问 [岭师助手官网](https://lingshi.185-199-110-153.sslip.io/)：查看应用简介、界面预览、Android 安装包下载（支持 `gh-proxy.org` 加速）和常见问题。官网是纯静态页面，源码位于本仓库的 `docs/` 目录，由 GitHub Pages 托管，域名通过 sslip.io 解析。
 
 ## 下载与安装
 

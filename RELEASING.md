@@ -23,7 +23,7 @@ https://gh-proxy.org/https://api.github.com/repos/Lcfyn/lingnan-timetable/releas
 
 ## 官网与 GitHub Pages
 
-- 官网是 `docs/` 目录下的纯静态页面，由 `main` 分支的 GitHub Pages 发布；`docs/CNAME` 指向 `lingshi.185-199-108-153.sslip.io`，证书由 GitHub Pages 签发。站点不依赖服务器或构建步骤，修改后直接提交、推送即可。
+- 官网是 `docs/` 目录下的纯静态页面，由 `main` 分支的 GitHub Pages 发布；`docs/CNAME` 指向 `lingshi.185-199-110-153.sslip.io`，证书由 GitHub Pages 签发。站点不依赖服务器或构建步骤，修改后直接提交、推送即可。
 - 发布新版本时，同步更新 `docs/index.html` 中可见版本号、软件版本元数据和所有 APK / `gh-proxy.org` 下载链接，以及官网页脚更新时间；界面有明显变化时同步替换预览截图与 `docs/assets/` 中的分享封面。
 - 官网的「更新记录」与 Release 正文、README 使用同一原则：面向用户的大更新才写一条，小修复、文案和零碎优化合并记录，不单独堆叠版本条目。
 
