@@ -191,7 +191,7 @@ class GradesFragment : Fragment() {
         btnExport.isEnabled = !busy && report?.items?.isNotEmpty() == true
         btnTranscript.isEnabled = !busy
         btnTranscript.alpha = if (busy) 0.5f else 1f
-        btnTranscript.text = if (transcriptLoading) "正在生成成绩单…" else "成绩单打印"
+        btnTranscript.text = if (transcriptLoading) "正在生成成绩单…" else "学生成绩总表打印"
     }
 
     private fun render() {
@@ -325,7 +325,7 @@ class GradesFragment : Fragment() {
                 .setMediaSize(PrintAttributes.MediaSize.ISO_A4)
                 .setColorMode(PrintAttributes.COLOR_MODE_COLOR)
                 .build()
-            manager.print("岭南课表-成绩单", adapter, attributes)
+            manager.print("岭师助手-成绩单", adapter, attributes)
         } catch (e: Exception) {
             toast("无法启动系统打印，请选择「保存 PDF」后重试。")
         }

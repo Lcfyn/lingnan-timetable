@@ -160,7 +160,7 @@ class TranscriptPolicyTest {
     fun buildsSafePdfFileName() {
         val now = 1_900_000_000_000L
         val name = TranscriptPolicy.suggestedFileName(now)
-        assertTrue(name.startsWith("岭南课表-成绩单_"))
+        assertTrue(name.startsWith("岭师助手-成绩单_"))
         assertTrue(name.endsWith(".pdf"))
     }
 }

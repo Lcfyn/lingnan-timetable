@@ -1,6 +1,9 @@
 package com.lingnan.timetable.ui
 
 import android.Manifest
+import android.app.DatePickerDialog
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
@@ -14,7 +17,6 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.EditText
 import android.widget.LinearLayout
-import android.widget.RadioGroup
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
@@ -23,9 +25,9 @@ import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.lifecycleScope
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
-import com.google.android.material.radiobutton.MaterialRadioButton
 import com.google.android.material.switchmaterial.SwitchMaterial
 import com.lingnan.timetable.AppRepository
+import com.lingnan.timetable.BuildConfig
 import com.lingnan.timetable.R
 import com.lingnan.timetable.TimetableApp
 import com.lingnan.timetable.core.PeriodTimes
@@ -37,6 +39,8 @@ import com.lingnan.timetable.reminder.ReminderScheduler
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
 
 class MeFragment : Fragment() {
     private lateinit var repo: AppRepository
@@ -47,14 +51,17 @@ class MeFragment : Fragment() {
     private lateinit var switchReminder: SwitchMaterial
     private lateinit var rowReminderAdvance: View
     private lateinit var tvReminderAdvance: TextView
-    private lateinit var rowCurrentWeek: View
-    private lateinit var tvCurrentWeek: TextView
+    private lateinit var rowSemesterStart: View
+    private lateinit var tvSemesterStart: TextView
+    private lateinit var tvSemesterWeek: TextView
     private lateinit var rowPeriodTimes: View
     private lateinit var tvPeriodTimesSummary: TextView
     private lateinit var rowExportTimetable: View
     private lateinit var tvReminderStatus: TextView
     private lateinit var btnLogout: View
     private lateinit var tvVersion: TextView
+    private lateinit var rowAboutApp: View
+    private lateinit var rowFeedback: View
 
     private var suppressSwitch = false
     private var exportTimetable: Timetable? = null
@@ -112,14 +119,17 @@ class MeFragment : Fragment() {
         switchReminder = view.findViewById(R.id.switch_reminder)
         rowReminderAdvance = view.findViewById(R.id.row_reminder_advance)
         tvReminderAdvance = view.findViewById(R.id.tv_reminder_advance)
-        rowCurrentWeek = view.findViewById(R.id.row_current_week)
-        tvCurrentWeek = view.findViewById(R.id.tv_current_week)
+        rowSemesterStart = view.findViewById(R.id.row_semester_start)
+        tvSemesterStart = view.findViewById(R.id.tv_semester_start)
+        tvSemesterWeek = view.findViewById(R.id.tv_semester_week)
         rowPeriodTimes = view.findViewById(R.id.row_period_times)
         tvPeriodTimesSummary = view.findViewById(R.id.tv_period_times_summary)
         rowExportTimetable = view.findViewById(R.id.row_export_timetable)
         tvReminderStatus = view.findViewById(R.id.tv_reminder_status)
         btnLogout = view.findViewById(R.id.btn_logout)
         tvVersion = view.findViewById(R.id.tv_version)
+        rowAboutApp = view.findViewById(R.id.row_about_app)
+        rowFeedback = view.findViewById(R.id.row_feedback)
 
         switchReminder.setOnCheckedChangeListener { _, checked ->
             if (suppressSwitch) return@setOnCheckedChangeListener
@@ -130,9 +140,13 @@ class MeFragment : Fragment() {
             }
         }
         rowReminderAdvance.setOnClickListener { chooseAdvanceMinutes() }
-        rowCurrentWeek.setOnClickListener { chooseCurrentWeek() }
+        rowSemesterStart.setOnClickListener { chooseSemesterStartDate() }
         rowPeriodTimes.setOnClickListener { showPeriodEditor() }
         rowExportTimetable.setOnClickListener { exportCurrentTimetable() }
+        rowAboutApp.setOnClickListener {
+            startActivity(Intent(requireContext(), AboutActivity::class.java))
+        }
+        rowFeedback.setOnClickListener { showFeedbackDialog() }
         btnLogout.setOnClickListener { confirmLogout() }
         refreshUi()
     }
@@ -171,7 +185,7 @@ class MeFragment : Fragment() {
         } else {
             "登录并刷新课表后显示班级信息"
         }
-        tvVersion.text = "岭南课表 Android ${versionName()} · 完全免费"
+        tvVersion.text = "${getString(R.string.app_name)} Android ${versionName()}"
 
         val enabled = repo.reminderEnabled()
         syncSwitch(enabled)
@@ -186,7 +200,19 @@ class MeFragment : Fragment() {
         } else {
             "已开启：每节课前 $advance 分钟提醒。提醒由本机生成，请保持通知权限开启。"
         }
-        tvCurrentWeek.text = "第 ${repo.currentWeek()} 周"
+        val startDate = repo.semesterStartDate()
+        if (startDate == null) {
+            tvSemesterStart.text = "未设置"
+            tvSemesterWeek.text = "设置开学日期后，将自动推算当前教学周（开学所在周为第 1 周）。"
+        } else {
+            tvSemesterStart.text = START_DATE_FORMAT.format(startDate)
+            val week = repo.currentWeek()
+            tvSemesterWeek.text = when {
+                week < 1 -> "尚未开学，当前还没有进入教学周。"
+                week > 30 -> "已按开学日期推算为第 $week 教学周，请确认开学日期是否正确。"
+                else -> "当前为第 $week 教学周（根据开学日期自动推算）。"
+            }
+        }
         val periods = repo.periodTimes()
         tvPeriodTimesSummary.text = "${periods.size} 节 · ${periods.firstOrNull()?.start ?: "--:--"}–${periods.lastOrNull()?.end ?: "--:--"}"
     }
@@ -243,42 +269,50 @@ class MeFragment : Fragment() {
             .show()
     }
 
-    private fun chooseCurrentWeek() {
-        val current = repo.currentWeek().coerceIn(1, 30)
-        // 30 个单选项直接塞进 AlertDialog 的列表会在小屏上被压缩到不可见，
-        // 因此用自带滚动容器的自定义视图，保证每周都能看到并点选。
-        val content = layoutInflater.inflate(R.layout.dialog_week_chooser, null)
-        val group = content.findViewById<RadioGroup>(R.id.week_radio_group)
-        val rows = (1..30).map { week ->
-            val button = MaterialRadioButton(requireContext()).apply {
-                id = View.generateViewId()
-                text = "第 $week 周"
-                textSize = 16f
-                isChecked = week == current
-                minHeight = requireContext().dp(52f).toInt()
-            }
-            group.addView(
-                button,
-                RadioGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT),
-            )
-            button to week
-        }
-        val dialog = MaterialAlertDialogBuilder(requireContext())
-            .setTitle("选择本周是第几教学周")
-            .setMessage("如果学校校历或课表显示的周次与这里不同，请以学校当前周次为准进行校准。")
-            .setView(content)
-            .setNegativeButton("取消", null)
-            .setPositiveButton("确定", null)
-            .create()
-        dialog.setOnShowListener {
-            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
-                val selected = rows.firstOrNull { it.first.isChecked }?.second ?: current
-                repo.setCurrentWeek(selected)
+    private fun chooseSemesterStartDate() {
+        val initial = repo.semesterStartDate() ?: LocalDate.now()
+        val picker = DatePickerDialog(
+            requireContext(),
+            { _, year, month, dayOfMonth ->
+                repo.setSemesterStartDate(LocalDate.of(year, month + 1, dayOfMonth))
                 refreshUi()
-                dialog.dismiss()
-            }
+                val week = repo.currentWeek()
+                toast(if (week >= 1) "开学日期已保存，当前为第 $week 教学周。" else "开学日期已保存。")
+            },
+            initial.year,
+            initial.monthValue - 1,
+            initial.dayOfMonth,
+        )
+        picker.show()
+    }
+
+    private fun showFeedbackDialog() {
+        val email = getString(R.string.feedback_email)
+        MaterialAlertDialogBuilder(requireContext())
+            .setTitle("软件反馈")
+            .setMessage("联系邮箱：$email")
+            .setNeutralButton("复制邮箱") { _, _ -> copyFeedbackEmail(email) }
+            .setNegativeButton("关闭", null)
+            .setPositiveButton("发送邮件") { _, _ -> sendFeedbackEmail(email) }
+            .show()
+    }
+
+    private fun sendFeedbackEmail(email: String) {
+        val intent = Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:$email")).apply {
+            putExtra(Intent.EXTRA_SUBJECT, "${getString(R.string.app_name)}反馈（Android ${versionName()}）")
         }
-        dialog.show()
+        try {
+            startActivity(intent)
+        } catch (_: Exception) {
+            copyFeedbackEmail(email)
+            toast("未找到可用的邮件应用，邮箱已复制：$email")
+        }
+    }
+
+    private fun copyFeedbackEmail(email: String) {
+        val clipboard = requireContext().getSystemService(ClipboardManager::class.java)
+        clipboard?.setPrimaryClip(ClipData.newPlainText("联系邮箱", email))
+        toast("邮箱已复制：$email")
     }
 
     private fun showPeriodEditor() {
@@ -377,11 +411,9 @@ class MeFragment : Fragment() {
             .show()
     }
 
-    @Suppress("DEPRECATION")
-    private fun versionName(): String = try {
-        requireContext().packageManager
-            .getPackageInfo(requireContext().packageName, 0).versionName ?: "1.0.1"
-    } catch (_: Exception) {
-        "1.0.1"
+    private fun versionName(): String = BuildConfig.VERSION_NAME
+
+    companion object {
+        private val START_DATE_FORMAT = DateTimeFormatter.ofPattern("yyyy年M月d日")
     }
 }

@@ -38,7 +38,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="16dp"
-            android:text="岭南课表"
+            android:text="@string/app_name"
             android:textColor="@color/text_primary"
             android:textSize="30sp"
             android:textStyle="bold" />
@@ -151,19 +151,11 @@
                     android:layout_marginTop="16dp"
                     android:gravity="center"
                     android:lineSpacingExtra="3dp"
-                    android:text="仅使用你的学号与统一身份认证密码，向学校统一身份认证和教务系统查询本人信息。\n密码不会保存在本机，也不会发送给任何第三方。"
+                    android:text="账号和密码仅用于登录验证，不会储存在本机。"
                     android:textColor="@color/text_secondary"
                     android:textSize="12sp" />
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="22dp"
-            android:gravity="center"
-            android:text="完全免费 · 数据仅保存在本机"
-            android:textColor="@color/text_hint"
-            android:textSize="12sp" />
     </LinearLayout>
 </ScrollView>

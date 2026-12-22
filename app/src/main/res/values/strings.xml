@@ -1,3 +1,4 @@
 <resources>
-    <string name="app_name">岭南课表</string>
+    <string name="app_name">岭师助手</string>
+    <string name="feedback_email">runro@qq.com</string>
 </resources>

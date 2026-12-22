@@ -264,7 +264,7 @@ object TranscriptPolicy {
 
     fun suggestedFileName(timestampMillis: Long = System.currentTimeMillis()): String {
         val formatter = DateTimeFormatter.ofPattern("yyyyMMdd_HHmm").withZone(ZoneId.systemDefault())
-        return "岭南课表-成绩单_${formatter.format(Instant.ofEpochMilli(timestampMillis))}.pdf"
+        return "岭师助手-成绩单_${formatter.format(Instant.ofEpochMilli(timestampMillis))}.pdf"
     }
 
     fun failureMessage(detail: String?): String {

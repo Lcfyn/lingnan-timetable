@@ -184,23 +184,37 @@ class AppRepository(context: Context) {
         ReminderScheduler.reschedule(appContext, this)
     }
 
-    // ---- 教学周校准 ----
-    private fun anchorDate(): LocalDate {
-        val raw = prefs.getString(KEY_WEEK_ANCHOR_DATE, null)
-        return raw?.let { runCatching { LocalDate.parse(it) }.getOrNull() } ?: LocalDate.now()
+    // ---- 教学周：以开学日期推算，开学日期所在周为第 1 周 ----
+    fun semesterStartDate(): LocalDate? {
+        prefs.getString(KEY_SEMESTER_START_DATE, null)?.let { saved ->
+            return runCatching { LocalDate.parse(saved) }.getOrNull()
+        }
+        // 兼容旧版“当前为第 N 周”的校准结果，换算成同一周的周一作为开学日期。
+        val legacyDate = prefs.getString(KEY_WEEK_ANCHOR_DATE, null)
+            ?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
+            ?: return null
+        val legacyWeek = prefs.getInt(KEY_WEEK_ANCHOR_VALUE, 1).coerceIn(1, 30)
+        val migrated = WeekCalculator.semesterStartFor(legacyDate, legacyWeek)
+        prefs.edit()
+            .putString(KEY_SEMESTER_START_DATE, migrated.toString())
+            .remove(KEY_WEEK_ANCHOR_DATE)
+            .remove(KEY_WEEK_ANCHOR_VALUE)
+            .apply()
+        return migrated
     }
 
-    private fun anchorWeek(): Int = prefs.getInt(KEY_WEEK_ANCHOR_VALUE, 1)
-
-    fun currentWeek(date: LocalDate = LocalDate.now()): Int =
-        WeekCalculator.weekAt(anchorDate(), anchorWeek(), date)
+    fun currentWeek(date: LocalDate = LocalDate.now()): Int {
+        val start = semesterStartDate() ?: return 1
+        return WeekCalculator.weekNumber(start, date)
+    }
 
     fun weekAt(date: LocalDate): Int = currentWeek(date)
 
-    fun setCurrentWeek(week: Int, date: LocalDate = LocalDate.now()) {
+    fun setSemesterStartDate(startDate: LocalDate) {
         prefs.edit()
-            .putString(KEY_WEEK_ANCHOR_DATE, date.toString())
-            .putInt(KEY_WEEK_ANCHOR_VALUE, week)
+            .putString(KEY_SEMESTER_START_DATE, startDate.toString())
+            .remove(KEY_WEEK_ANCHOR_DATE)
+            .remove(KEY_WEEK_ANCHOR_VALUE)
             .apply()
         ReminderScheduler.reschedule(appContext, this)
     }
@@ -235,6 +249,7 @@ class AppRepository(context: Context) {
         private const val KEY_USERNAME = "username"
         private const val KEY_REMINDER_ENABLED = "reminder_enabled"
         private const val KEY_REMINDER_ADVANCE = "reminder_advance"
+        private const val KEY_SEMESTER_START_DATE = "semester_start_date"
         private const val KEY_WEEK_ANCHOR_DATE = "week_anchor_date"
         private const val KEY_WEEK_ANCHOR_VALUE = "week_anchor_value"
         private const val KEY_PERIOD_TIMES = "period_times"

@@ -103,13 +103,22 @@ object PeriodTimes {
     }
 }
 
-/** 教学周校准：把某天标记为第 N 周，之后按周一为界自然推进。 */
+/** 教学周计算：以周一为一周的开始，开学日期所在周为第 1 教学周。 */
 object WeekCalculator {
     fun mondayOf(date: LocalDate): LocalDate =
         date.minusDays((date.dayOfWeek.value - 1).toLong())
 
+    /** 兼容旧版“某天为第 N 周”的锚点换算，之后按周一为界自然推进。 */
     fun weekAt(anchorDate: LocalDate, anchorWeek: Int, date: LocalDate): Int {
         val weeks = ChronoUnit.DAYS.between(mondayOf(anchorDate), mondayOf(date)) / 7
         return anchorWeek + weeks.toInt()
     }
+
+    /** 根据开学日期推算教学周；开学前返回 0 或负数。 */
+    fun weekNumber(startDate: LocalDate, date: LocalDate): Int =
+        1 + (ChronoUnit.DAYS.between(mondayOf(startDate), mondayOf(date)) / 7).toInt()
+
+    /** 把旧版的“锚点日期为第 N 周”换算为对应的开学日期（周一）。 */
+    fun semesterStartFor(anchorDate: LocalDate, anchorWeek: Int): LocalDate =
+        mondayOf(anchorDate).minusWeeks((anchorWeek - 1).coerceAtLeast(0).toLong())
 }
