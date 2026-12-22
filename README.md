@@ -4,9 +4,10 @@
 
 - **完全免费**：没有账号系统、付费功能、广告或统计 SDK，也不需要把密码交给任何第三方服务器。
 - **原生 Android**：Kotlin + 经典 View，最低 Android 8.0（API 26），安装包约 5.5 MB。
-- **当前版本**：`1.2.0`（versionCode 5），包名 `com.lingnan.timetable`。
-- **安装包**：`../release/LingnanTimetable-v1.2.0.apk`（发布密钥 v2 签名；校验值见同目录 `SHA256SUMS.txt`）。
-- **1.2.0 成绩单打印**：成绩页新增「成绩单打印」，实时从教务系统「信息查询 → 学生成绩总表打印」读取当前账号可打印的成绩单格式并申请生成官方 PDF；成功后可直接调用系统打印服务，或通过系统文件选择器保存 PDF。成绩单只在内存中处理，不写入 App 缓存。
+- **当前版本**：`1.2.1`（versionCode 6），包名 `com.lingnan.timetable`。
+- **安装包**：[GitHub Releases](https://github.com/Lcfyn/lingnan-timetable/releases/latest) 的 `LingnanTimetable-v1.2.1.apk` 附件（无法直连 GitHub 时可[经 gh-proxy.org 加速下载](https://gh-proxy.org/https://github.com/Lcfyn/lingnan-timetable/releases/download/v1.2.1/LingnanTimetable-v1.2.1.apk)；本地副本位于 `../release/LingnanTimetable-v1.2.1.apk`）。发布密钥 v2 签名；校验值见 Release 附件摘要、本地 `SHA256SUMS.txt` 及下方验证记录。
+- **1.2.1 官方成绩单修复**：按岭南教务系统「学生成绩总表打印」页面真实使用的请求顺序重写生成流程：加载成绩单页 → 查询本人信息 → 读取当前可选格式 → 检查可打印状态 → 确认返回 PDF → 生成文件 → 下载官方 PDF。修复旧版接口路径/提交参数不一致导致点击「成绩单打印」提示 HTTP 404 的问题；教务返回异常时只显示可控的友好提示，不展示原始 HTML/JSON。
+- **1.2.0 成绩单打印入口**：成绩页新增「成绩单打印」，实时从教务系统「信息查询 → 学生成绩总表打印」读取当前账号可打印的成绩单格式并申请生成官方 PDF；成功后可直接调用系统打印服务，或通过系统文件选择器保存 PDF。成绩单只在内存中处理，不写入 App 缓存。
 - **1.2.0 GitHub 加速**：版本检查默认走 `https://gh-proxy.org/https://api.github.com/repos/Lcfyn/lingnan-timetable/releases/latest`，Release 里的 APK 下载链接和发布页链接也自动套用 `https://gh-proxy.org/` 前缀，方便无法直连 GitHub 的网络。学校教务请求不会经过该加速服务。
 - **1.1.0 查询提示修复**：查询未来学期（如下一学期）时，如果学校返回空课表、非预期数据或请求失败，App 统一显示 **“查询失败或课表未开放查询”**，不再显示空表格或原始接口错误；旧版本留下的空课表缓存也不会被当作有效课表展示。当前及历史学期的正常查询保持原逻辑。
 - **1.1.0 版本更新提醒**：App 启动时扫描 GitHub 最新 Release。如果发布了比当前安装版本更新的正式版本，会弹窗显示当前版本、最新版本与更新说明；点「立即更新」会打开系统浏览器下载 APK（没有 APK 附件时打开 Release 页面），不会静默安装或强制更新。
@@ -26,8 +27,8 @@
 | <img src="docs/screenshots/grades.png" width="240" alt="成绩界面"> | <img src="docs/screenshots/exams.png" width="240" alt="考试界面"> | <img src="docs/screenshots/me.png" width="240" alt="我的界面"> |
 | **登录** | **选择学期** | **导出 Excel** |
 | <img src="docs/screenshots/login.png" width="240" alt="登录界面"> | <img src="docs/screenshots/term-chooser.png" width="240" alt="学期选择器"> | <img src="docs/screenshots/export-xlsx.png" width="240" alt="导出 Excel 的文件选择器"> |
-| **本机提醒通知** | **新版本更新弹窗** | **成绩单打印提示** |
-| <img src="docs/screenshots/reminder-notification.png" width="240" alt="上课提醒通知"> | <img src="docs/screenshots/update-dialog.png" width="240" alt="发现新版本更新弹窗"> | <img src="docs/screenshots/transcript-friendly-error.png" width="240" alt="成绩单暂不可用时的友好提示"> |
+| **本机提醒通知** | **新版本更新弹窗** | **官方成绩单已生成** |
+| <img src="docs/screenshots/reminder-notification.png" width="240" alt="上课提醒通知"> | <img src="docs/screenshots/update-dialog.png" width="240" alt="发现新版本更新弹窗"> | <img src="docs/screenshots/transcript-generated.png" width="240" alt="官方成绩单已生成，可打印或保存 PDF"> |
 
 ## 功能
 
@@ -43,7 +44,7 @@
 - 按学年学期查询并缓存成绩，展示课程、成绩、绩点、学分、课程性质、教师、考核方式等。
 - 成绩页汇总课程数、总学分、加权成绩、加权平均绩点（仅按实际存在数值的课程计算）。
 - 「导出成绩（Excel）」生成真正的 `.xlsx` 文件，可保存到系统文件选择器中的位置。
-- **「成绩单打印」**的数据来源是教务系统「信息查询 → 学生成绩总表打印」。App 会实时打开官方成绩单页面，读取当前账号可选的成绩单格式，按教务系统的生成流程提交请求，并下载官方生成的 PDF；不使用 App 自己排版的替代表格，也不硬编码某一种成绩单格式。
+- **「成绩单打印」**的数据来源是教务系统「信息查询 → 学生成绩总表打印」。App 会实时打开官方成绩单页面，查询并只匹配当前登录学号的本人信息（不读取身份证号、手机号），读取当前账号可选的成绩单格式，优先使用中文成绩单，再按教务系统实际的检查、生成、下载流程提交请求并取得官方生成的 PDF；不使用 App 自己排版的替代表格，也不硬编码某一种成绩单格式。
 - 获取成功后弹出「成绩单已生成」，显示格式与文件大小，可选择 **「打印」**（调用 Android 系统 `PrintManager`，由系统打印服务完成打印或另存为 PDF）或 **「保存 PDF」**（调用系统文件选择器保存到用户选择的位置）。
 - 成绩单属于个人敏感信息：PDF 字节仅在内存中用于当次打印或保存，不写入 App 缓存/SharedPreferences，也不上传到第三方；只有用户在系统界面确认保存时才会写入所选位置。
 - 成绩单功能需要已登录、有可用网络且教务当前开放成绩单打印。会话失效仍会提示重新登录；未开放、格式列表为空、生成失败或网络异常时显示友好提示，不显示服务器 HTML/JSON 原文。
@@ -82,7 +83,7 @@
 
 ## 安装与使用
 
-1. 在 Android 8.0 及以上手机浏览器中下载随附的 `LingnanTimetable-v1.2.0.apk`，允许浏览器「安装未知应用」后安装。当前版本是自签名发布包；已安装 v1.0.0、v1.0.1、v1.0.2 或 v1.1.0 的同学可直接覆盖安装 v1.2.0（同一发布密钥），首次安装也无需卸载其他应用；以后升级必须使用同一个发布密钥签名。收到更新弹窗后点「立即更新」会在浏览器打开下载页（经 `gh-proxy.org`），下载完成后仍需在系统中确认安装。
+1. 在 Android 8.0 及以上手机浏览器中从 [GitHub Releases](https://github.com/Lcfyn/lingnan-timetable/releases/latest) 下载 `LingnanTimetable-v1.2.1.apk`（无法直连 GitHub 时使用上方加速下载链接），允许浏览器「安装未知应用」后安装。当前版本是自签名发布包；已安装 v1.0.0–v1.2.0 的同学可直接覆盖安装 v1.2.1（同一发布密钥），首次安装也无需卸载其他应用；以后升级必须使用同一个发布密钥签名。收到更新弹窗后点「立即更新」会在浏览器打开下载页（经 `gh-proxy.org`），下载完成后仍需在系统中确认安装。
 2. 打开「岭南课表」，输入学号与学校**统一身份认证密码**，点击登录。不是正方教务的单独密码。
 3. 若学校要求验证码，在弹窗中按图片输入；验证码错误会自动刷新重试，可取消后重新登录。连续输错账号密码可能触发学校安全策略，请确认后再试。
 4. 登录后进入课表页，按提示授予通知权限；在「我的」开启提醒、检查精确闹钟权限，并按学校校历校准本周是第几周。
@@ -103,7 +104,7 @@ cd F:\word\lingnan-android
 
 - JDK 17 及以上（当前使用 JDK 21）、Android SDK platform 35 与 build-tools 35.0.0。
 - 首次运行需要联网下载 Gradle 8.9、AGP 8.7.0、Kotlin 2.0.21 及 AndroidX/OkHttp/Gson 依赖；`--offline` 在缺少 `aapt2-8.7.0-12006047` 缓存时会失败。
-- 单元测试：`.\gradlew.bat testDebugUnitTest --console=plain`。当前为 **34 个 JVM 单元测试**：密码协议 4 个、课表/成绩/考试解析与学期/查询工具 10 个、XLSX 2 个、未来学期错误归一化 5 个、成绩单格式解析/下载路径/错误文案 6 个、版本比较/GitHub Release 解析与加速地址 7 个，全部通过。
+- 单元测试：`.\gradlew.bat testDebugUnitTest --console=plain`。当前为 **37 个 JVM 单元测试**：密码协议 4 个、课表/成绩/考试解析与学期/查询工具 10 个、XLSX 2 个、未来学期错误归一化 5 个、成绩单格式解析/下载路径/错误文案/官方生成表单 9 个、版本比较/GitHub Release 解析与加速地址 7 个，全部通过。
 - 发布构建输出：`app/build/outputs/apk/release/app-release.apk`。
 - 调试构建：`.\gradlew.bat assembleDebug`，输出 `app/build/outputs/apk/debug/app-debug.apk`。
 - 默认发布构建只允许 HTTPS 访问 GitHub API。若需在本地联调更新弹窗，可显式覆盖 API 根地址：`.\gradlew.bat assembleDebug -PupdateApiBase=http://10.0.2.2:8766 --console=plain`。只有 debug 构建允许对 `10.0.2.2`/`127.0.0.1` 使用明文 HTTP，release 不包含该测试配置；交付 APK 不使用该覆盖参数。
@@ -141,7 +142,16 @@ app/src/main/res/                    布局、颜色、主题、图标
 keystore/                            本地发布密钥（不要公开）
 ```
 
-## 验证记录（2026-12-22，v1.2.0）
+## 验证记录（2026-12-22，v1.2.1）
+
+**v1.2.1 本次验证：**
+- `.\gradlew.bat testDebugUnitTest assembleRelease --console=plain` 成功，**37 个 JVM 单元测试全部通过**。新增 3 个成绩单协议测试：解析官方格式码与中文优先选择、仅按当前学号匹配本人且表单不含身份证号/手机号/姓名及 `wjlx`、官方 jqGrid 查询表单与带引号文件类型响应。其余覆盖密码协议 4 个、课表/成绩/考试解析与学期/查询工具 10 个、XLSX 2 个、未来学期错误归一化 5 个、成绩单旧有解析/下载路径/错误文案 6 个、版本比较/GitHub Release 解析与加速地址 7 个。
+- 发布包 `LingnanTimetable-v1.2.1.apk` 为 5,517,453 字节，SHA-256 `fbb7ed85d00fd7f29e434254f9cb1fca12e72436ea8140278000e6ce266d6990`；`aapt2` 确认为 `com.lingnan.timetable`、versionCode 6 / versionName 1.2.1、compileSdk 35 / targetSdk 35；`apksigner verify --verbose --print-certs` 确认仅 APK Signature Scheme v2 有效，证书 SHA-256 为 `8cd238a6652efe4f10fbe38ae679d0009dd49fa9394636391ade20ab21c7abff`（与 v1.0.2–v1.2.0 相同，可覆盖升级）；发布构建默认 `UPDATE_API_BASE` 仍为 `https://gh-proxy.org/https://api.github.com`。
+- **真实账号端到端验证（Android 15 模拟器）**：使用学校统一身份认证账号和图片验证码登录成功，App 实际加载本人课表与成绩。点击「成绩单打印」后成功显示「成绩单已生成」：成绩单格式「中文成绩单」、文件大小 55 KB，不再出现 HTTP 404。测试所用账号信息只用于当次验证，没有写入源码、README、测试资源或提交记录；验证后已清理模拟器内的登录数据。
+- **系统打印链路**：点「打印」成功打开 Android 系统打印服务，预览显示「Page 1 of 1」与 A4；选择系统内置「Save as PDF」后通过 DocumentsUI 保存，得到 56,632 字节、`%PDF-1.4` 文件头的 PDF。点 App 的「保存 PDF」同样打开系统文件选择器并保存了 56,259 字节的 `%PDF-1.4` 官方 PDF，与直接经教务接口取得的官方文件大小一致。本次验证了系统打印服务交接及生成 PDF，未连接实体打印机、未在实体手机上验证厂商打印服务。
+- **线上更新链路**：公开仓库已推送 `main` 与 `v1.2.1` 标签，正式 Release [v1.2.1](https://github.com/Lcfyn/lingnan-timetable/releases/tag/v1.2.1) 已发布，GitHub 资产摘要、`gh-proxy.org` 的 latest API 返回结果以及经加速服务完整下载的 APK SHA-256 均与本地发布包一致。在 Android 15 模拟器安装官方 v1.2.0 旧包后启动，经加速 API 实际弹出「发现新版本 v1.2.1」，当前版本、最新版本与纯文本更新说明显示正确；点击「立即更新」实际调起系统浏览器，地址为 `https://gh-proxy.org/https://github.com/Lcfyn/lingnan-timetable/releases/download/v1.2.1/LingnanTimetable-v1.2.1.apk`。随后用官方 v1.2.1 包覆盖安装成功，登录状态保留，重新启动因已是最新正式版不再提示更新。
+
+**v1.2.0 历史验证（保留原始记录；其成绩单生成已由 v1.2.1 修正）：**
 
 **v1.2.0 本次验证：**
 - `.\gradlew.bat testDebugUnitTest assembleRelease --console=plain` 成功，**34 个 JVM 单元测试全部通过**：新增成绩单 6 个（教务页面可用格式解析、无可用格式判断、带引号/转义的下载地址提取、仅允许同源下载地址、仅接受 PDF 文件头与安全错误文案、PDF 文件名生成）及 GitHub 加速 1 个（默认 API、附件下载和 Release 页面均使用 `gh-proxy.org`）。
@@ -181,10 +191,10 @@ keystore/                            本地发布密钥（不要公开）
 - 提醒：已确认 `dumpsys alarm` 中当前演示数据排程出多个 `RTC_WAKEUP` 闹钟；通过 `am broadcast` 触发 `ReminderReceiver`，`dumpsys notification` 中实际出现标题、正文正确的通知（`class_reminders` 通道）；真实到点提醒尚未等待触发验证。
 
 **尚未验证 / 已知限制：**
-- **没有使用真实学生账号完成成功登录、真实课表抓取或成绩/考试查询**（开发环境中没有可用的本人账号凭据）。因此真实登录、成绩、考试接口返回的端到端流程仍需在有账号的真机上试用确认；当前/历史学期若失败，App 会显示错误原因以便排查，未来学期则统一显示「查询失败或课表未开放查询」（会话过期仍提示重新登录）。
-- 课表接口路径和解析逻辑沿用此前已在真实学校环境验证过的 Python 版。成绩/考试查询按公开的新版正方教务客户端常用接口和字段实现，并已移除可能被部分部署拒绝的多余筛选字段，但**未在本校真实账号上验证**；不同部署若路径、权限或字段有差异，可能查询失败。
-- 浏览器与 Android 原生协议不同：App 主动模拟 WebVPN Cookie 桥接与 CAS 表单；登录成功后的完整链路无法在无真实凭据时确认。若学校后续调整登录页、加密脚本或验证码策略，需要相应更新。
-- 未在实体手机上测试厂商后台限制、通知展示样式；模拟器为 Android 15 原生界面。
+- v1.2.1 已使用真实学生账号在 Android 15 模拟器完成统一身份认证（含图片验证码）、本人课表与成绩读取，以及官方成绩单 PDF 的生成、系统打印服务交接和保存。**考试查询未在本轮真实账号验证**；不同部署若路径、权限或字段有差异，仍可能查询失败。
+- 学校登录页、验证码或教务接口可能调整。若后续真实环境与当前实现不一致，当前/历史学期的查询错误会显示原因以便排查，未来学期则统一显示「查询失败或课表未开放查询」（会话过期仍提示重新登录）。
+- 成绩单生成按 2026-12-22 本校教务页面实际的接口路径和提交顺序实现；若学校升级正方教务或调整打印流程，需要按新页面重新核对参数。
+- 未在实体手机上测试厂商后台限制、通知展示样式或厂商打印服务；模拟器为 Android 15 原生界面，本次成绩单验证使用系统打印服务生成 PDF。
 - 未接入应用商店、未配置推送服务（提醒完全本地，不需要联网推送）；卸载应用会删除本机缓存与偏好，但提醒闹钟也会随卸载清除。
 - Python 版仍可用于电脑端/网页端查看与导出，位于兄弟目录 `..\lingnan-timetable`；网页版部署信息不在此 Android 仓库内。
 
