@@ -35,6 +35,15 @@ https://gh-proxy.org/https://api.github.com/repos/Lcfyn/lingnan-timetable/releas
 - 不自动下载或安装，不需要 GitHub 账号；失败时静默跳过，不显示原始错误。
 - 更换仓库所有者、名称或加速服务时，同步修改 `app/build.gradle.kts` 的 `updateApiBase` 默认值和相关测试。
 
+## v1.4.4 发布说明（纯文本，可用于 GitHub Release 正文）
+
+```text
+岭师助手 v1.4.4
+
+稳定性优化
+修复长时间未使用后，课表、成绩和考试查询显示字段缺失的问题。教务会话过期时，App 会自动恢复会话并继续查询；统一身份认证也已过期时，会明确提示重新登录。
+```
+
 ## v1.4.3 发布说明（纯文本，可用于 GitHub Release 正文）
 
 ```text

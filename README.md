@@ -10,9 +10,9 @@
 
 ## 下载与安装
 
-- **当前版本**：`1.4.3`（versionCode 12），包名 `com.lingnan.timetable`。
+- **当前版本**：`1.4.4`（versionCode 13），包名 `com.lingnan.timetable`。
 - **系统要求**：Android 8.0（API 26）及以上。
-- **安装包**：在 [GitHub Releases](https://github.com/Lcfyn/lingnan-timetable/releases/latest) 下载 `LingnanTimetable-v1.4.3.apk`。无法直连 GitHub 时可[通过 gh-proxy.org 加速下载](https://gh-proxy.org/https://github.com/Lcfyn/lingnan-timetable/releases/download/v1.4.3/LingnanTimetable-v1.4.3.apk)，或打开[加速后的 Releases 页面](https://gh-proxy.org/https://github.com/Lcfyn/lingnan-timetable/releases/latest)。
+- **安装包**：在 [GitHub Releases](https://github.com/Lcfyn/lingnan-timetable/releases/latest) 下载 `LingnanTimetable-v1.4.4.apk`。无法直连 GitHub 时可[通过 gh-proxy.org 加速下载](https://gh-proxy.org/https://github.com/Lcfyn/lingnan-timetable/releases/download/v1.4.4/LingnanTimetable-v1.4.4.apk)，或打开[加速后的 Releases 页面](https://gh-proxy.org/https://github.com/Lcfyn/lingnan-timetable/releases/latest)。
 - 发布包使用固定的签名证书，可覆盖安装此前的正式版本并保留登录态和缓存；首次安装或覆盖升级后，请在系统提示中确认安装。
 
 ## 界面预览
@@ -44,7 +44,7 @@
 - 在「我的 → 学习设置 → 开学日期」选择学校校历的开学日期。**开学日期所在周为第 1 教学周**，每周从周一起算，当前教学周随之自动更新；未设置日期时会给出提示。
 - 点击课程可查看完整的上课时间、周次、地点、教师、校区、学分和学时。单双周、分段周次会展开为具体周列表。
 - 右上角刷新会重新向教务查询；无网络时可查看本机已有缓存。
-- 查询下一学期等未来学期时，如果教务没有返回课表数据或请求失败，统一提示 **「查询失败或课表未开放查询」**，不会返回空表格或原始服务器错误；会话过期仍会提示重新登录。
+- 查询下一学期等未来学期时，如果教务没有返回课表数据或请求失败，统一提示 **「查询失败或课表未开放查询」**，不会返回空表格或原始服务器错误；教务会话过期时会先尝试自动恢复，只有统一身份认证也已失效才提示重新登录。
 
 ### 成绩、考试与官方成绩单
 
@@ -58,6 +58,11 @@
 - 在「我的」开启提醒，可提前 5、10、15、30、60 分钟通过本机通知提醒；可在「上课时间」修改 12 节作息，保存后课表和提醒同步更新。
 - 通知和精确闹钟权限由用户授予；无精确闹钟权限时退回非精确提醒。开机后或应用更新后会重新排程；若手动强行停止 App，再次打开后会恢复排程。
 - 课表和成绩支持导出真正的 `.xlsx` 文件，通过系统文件选择器保存。
+
+### 登录状态与会话恢复
+
+- 长时间未使用后，学校教务子系统的会话可能先于统一身份认证过期。此时查询课表、成绩或考试，App 会复用仍有效的统一身份认证自动恢复教务会话，并重试当前查询，不需要手动退出登录。
+- 如果统一身份认证本身也已过期，App 会明确提示「登录已失效」并提供重新登录入口，不会把缺少字段的服务器返回当作正常数据展示。
 
 ### 版本更新
 
@@ -83,7 +88,7 @@
 .\gradlew.bat assembleRelease --console=plain
 ```
 
-- 单元测试覆盖密码协议、课表/成绩/考试解析、教学周计算、查询错误归一化、官方成绩单流程与 PDF 校验、版本比较与 GitHub 加速等；当前 **43 项 JVM 单元测试全部通过**。
+- 单元测试覆盖密码协议、课表/成绩/考试解析、教学周计算、查询错误归一化、会话恢复策略、官方成绩单流程与 PDF 校验、版本比较与 GitHub 加速等；当前 **45 项 JVM 单元测试全部通过**。
 - 调试包：`app/build/outputs/apk/debug/app-debug.apk`；发布包：`app/build/outputs/apk/release/app-release.apk`。
 - 正式构建默认的更新 API 为 `https://gh-proxy.org/https://api.github.com`。本地联调时可用 `-PupdateApiBase=...` 覆盖，**交付用的正式包请不要覆盖**。只有 debug 构建允许访问本机明文测试服务。
 - 发布使用根目录的专用 `keystore/lingnan-release.jks` 和 `keystore.properties` 自动签名；这些文件与密码**不会提交到 Git**。没有私钥也可以编译未签名包，但无法升级已安装的正式版本。发布步骤见 [RELEASING.md](RELEASING.md)。

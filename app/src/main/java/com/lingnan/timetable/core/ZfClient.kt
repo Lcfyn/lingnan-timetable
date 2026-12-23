@@ -17,6 +17,37 @@ class ZfClient(
     private val targetHost: String = "jw.lingnan.edu.cn",
     private val targetPort: Int? = null,
 ) {
+    private val recoveryLock = Any()
+
+    @Volatile
+    private var sessionGeneration = 0L
+
+    /**
+     * 执行一次教务访问；若学校后端会话过期，则通过 WebVPN 的 SSO 入口静默换新会话并重试一次。
+     *
+     * 不保存账号密码。这里只复用仍然有效的 WebVPN 登录态；如果 WebVPN 本身也过期，
+     * [enterViaWebVpn] 会抛出 SessionExpiredException，由界面引导用户重新登录。
+     * 多个页面同时发现会话过期时，只让其中一个线程执行刷新，其余线程共用新会话。
+     */
+    private fun <T> withSessionRecovery(block: () -> T): T {
+        val generationAtStart = sessionGeneration
+        return try {
+            block()
+        } catch (first: SessionExpiredException) {
+            synchronized(recoveryLock) {
+                if (sessionGeneration == generationAtStart) {
+                    enterViaWebVpn()
+                    sessionGeneration++
+                }
+            }
+            try {
+                block()
+            } catch (again: SessionExpiredException) {
+                throw SessionExpiredException("教务系统登录状态仍然失效，请重新登录。")
+            }
+        }
+    }
+
     fun targetUrl(path: String, params: Map<String, String> = emptyMap()): String {
         val netloc = if (targetPort != null) "$targetHost:$targetPort" else targetHost
         val builder = "$targetScheme://$netloc$path".toHttpUrlOrNull()?.newBuilder()
@@ -73,7 +104,11 @@ class ZfClient(
     private fun raiseIfSessionExpired(response: HttpResult) {
         raiseIfWebVpnExpired(response)
         val path = finalPath(response)
-        if ("login_slogin" in path || looksLikeZfLoginForm(response.text)) {
+        if (
+            "login_slogin" in path ||
+            looksLikeZfLoginForm(response.text) ||
+            ZfSessionPolicy.isExpiredBody(response.text)
+        ) {
             throw SessionExpiredException("教务系统登录状态已失效，请重新登录。")
         }
     }
@@ -87,12 +122,19 @@ class ZfClient(
         )
         raiseIfWebVpnExpired(response)
         val path = finalPath(response)
-        if ("login_slogin" in path || looksLikeZfLoginForm(response.text)) {
-            throw ApiException("教务系统仍返回账号密码登录页，统一身份认证单点进入没有成功。")
+        if (
+            "login_slogin" in path ||
+            looksLikeZfLoginForm(response.text) ||
+            ZfSessionPolicy.isExpiredBody(response.text)
+        ) {
+            throw SessionExpiredException("教务系统登录状态已失效，请重新登录。")
         }
     }
 
-    fun fetchScheduleRaw(username: String, year: Int, term: Int): JsonObject {
+    fun fetchScheduleRaw(username: String, year: Int, term: Int): JsonObject =
+        withSessionRecovery { fetchScheduleRawOnce(username, year, term) }
+
+    private fun fetchScheduleRawOnce(username: String, year: Int, term: Int): JsonObject {
         val xqm = termToXqm(term)
         val referer = webVpn.targetUrl(targetUrl(LOGIN_PATH))
         val response = request(
@@ -122,7 +164,10 @@ class ZfClient(
      * 成绩查询。不同学校部署的正方版本路径不一致，按顺序尝试；
      * 返回 JSON 对象且包含 items 数组才视为成功。
      */
-    fun fetchGradesRaw(year: Int, term: Int): JsonObject {
+    fun fetchGradesRaw(year: Int, term: Int): JsonObject =
+        withSessionRecovery { fetchGradesRawOnce(year, term) }
+
+    private fun fetchGradesRawOnce(year: Int, term: Int): JsonObject {
         // 与正方教务网页的列表查询请求保持一致。额外的筛选字段在部分部署上会被
         // 当作未知条件处理，因此这里只发送学年学期和通用的分页排序参数。
         val queryForm = listQueryForm(year, term)
@@ -180,7 +225,10 @@ class ZfClient(
     }
 
     /** 考试地点查询；兼容 `/kwgl/...Index.html`、`/kwgl/...` 以及带 jwglxt 前缀的部署。 */
-    fun fetchExamsRaw(year: Int, term: Int): JsonObject {
+    fun fetchExamsRaw(year: Int, term: Int): JsonObject =
+        withSessionRecovery { fetchExamsRawOnce(year, term) }
+
+    private fun fetchExamsRawOnce(year: Int, term: Int): JsonObject {
         val form = listQueryForm(year, term)
         val paths = listOf(
             "/kwgl/kscx_cxXsksxxIndex.html",
@@ -224,7 +272,7 @@ class ZfClient(
      */
     fun fetchTranscriptPdf(username: String): TranscriptDocument {
         try {
-            return fetchTranscriptPdfInternal(username)
+            return withSessionRecovery { fetchTranscriptPdfInternal(username) }
         } catch (e: SessionExpiredException) {
             throw e
         } catch (e: InterruptedException) {

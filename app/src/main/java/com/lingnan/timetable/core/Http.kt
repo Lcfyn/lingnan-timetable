@@ -199,6 +199,12 @@ class WebVpnClient(
                     headers = response.headers,
                     body = response.body?.bytes() ?: ByteArray(0),
                 )
+                // 正方会话过期时网关会返回特有的 HTTP 901（响应体可能为空）。
+                // 在抛出普通 HTTP 错误前转换为登录失效，让教务客户端可以自动
+                // 通过统一身份认证重新进入，而不是把 901 当服务器故障展示。
+                if (result.status == 901) {
+                    throw SessionExpiredException("登录状态已失效，请重新登录。")
+                }
                 if (result.status >= 400 && !allowErrorStatus) {
                     throw ApiException("学校服务器暂时不可用（HTTP ${result.status}），请稍后重试。")
                 }
@@ -242,6 +248,9 @@ class WebVpnClient(
                 "vpn_timestamp" to System.currentTimeMillis().toString(),
             ),
             headers = mapOf("Referer" to (referer ?: url("/"))),
+            // 桥接失败（网关会话过期、401 等）由下面按 required 决定是否忽略；
+            // 不能在这里直接抛普通的 HTTP 错误，否则外层无法识别会话失效。
+            allowErrorStatus = true,
         )
         if (response.status >= 400) {
             if (required) throw ApiException("获取${context}会话失败（HTTP ${response.status}）。")

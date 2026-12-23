@@ -138,7 +138,7 @@ class MainActivity : AppCompatActivity() {
         sessionDialogShowing = true
         MaterialAlertDialogBuilder(this)
             .setTitle("登录已失效")
-            .setMessage("统一身份认证的登录状态已过期，需要重新登录。你的缓存课表不会丢失。")
+            .setMessage("统一身份认证的登录状态已过期，请重新登录后继续查询。")
             .setCancelable(false)
             .setPositiveButton("重新登录") { _, _ ->
                 sessionDialogShowing = false
