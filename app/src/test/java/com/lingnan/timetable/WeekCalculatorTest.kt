@@ -1,6 +1,7 @@
 package com.lingnan.timetable
 
 import com.lingnan.timetable.core.WeekCalculator
+import com.lingnan.timetable.core.WeekDateRange
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import java.time.LocalDate
@@ -38,5 +39,27 @@ class WeekCalculatorTest {
         assertEquals(LocalDate.of(2026, 12, 21), WeekCalculator.semesterStartFor(anchor, 1))
         // Invalid legacy values are clamped rather than producing a future "start".
         assertEquals(LocalDate.of(2026, 12, 21), WeekCalculator.semesterStartFor(anchor, 0))
+    }
+
+    @Test
+    fun weekDateRangeFollowsSemesterStartAndDisplayedWeek() {
+        val start = LocalDate.of(2026, 9, 9) // Wednesday, week 1 begins that Monday
+        assertEquals(
+            WeekDateRange(LocalDate.of(2026, 9, 7), LocalDate.of(2026, 9, 13)),
+            WeekCalculator.datesForWeek(start, 1),
+        )
+        assertEquals(
+            WeekDateRange(LocalDate.of(2026, 12, 28), LocalDate.of(2027, 1, 3)),
+            WeekCalculator.datesForWeek(start, 17),
+        )
+        assertEquals("12月28日 - 1月3日", WeekCalculator.datesForWeek(start, 17).label)
+        // Week numbers below 1 are clamped to the first teaching week.
+        assertEquals(WeekCalculator.datesForWeek(start, 1), WeekCalculator.datesForWeek(start, 0))
+        assertEquals(WeekCalculator.datesForWeek(start, 1), WeekCalculator.datesForWeek(start, -8))
+        // Moving the semester start moves both the label and the date range.
+        assertEquals(
+            WeekDateRange(LocalDate.of(2026, 9, 14), LocalDate.of(2026, 9, 20)),
+            WeekCalculator.datesForWeek(LocalDate.of(2026, 9, 16), 1),
+        )
     }
 }

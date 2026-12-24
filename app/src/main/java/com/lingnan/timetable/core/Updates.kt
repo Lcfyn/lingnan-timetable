@@ -42,6 +42,8 @@ data class ReleaseInfo(
     val apkUrl: String?,
     val draft: Boolean,
     val prerelease: Boolean,
+    val apkSizeBytes: Long? = null,
+    val apkSha256: String? = null,
 )
 
 data class UpdateInfo(
@@ -50,6 +52,8 @@ data class UpdateInfo(
     val releaseUrl: String,
     val downloadUrl: String,
     val isDirectApk: Boolean,
+    val apkSizeBytes: Long? = null,
+    val apkSha256: String? = null,
 )
 
 /** 国内网络访问 GitHub 时统一走 gh-proxy.org 加速；仅改写 GitHub 的 HTTPS 地址。 */
@@ -85,11 +89,23 @@ object UpdatePolicy {
         val assets = (json.get("assets") as? com.google.gson.JsonArray)
             ?.mapNotNull { it as? JsonObject }
             .orEmpty()
-        val apkUrl = assets.firstNotNullOfOrNull { asset ->
+        val apk = assets.firstNotNullOfOrNull { asset ->
             val name = asset.stringValue("name").orEmpty()
             val url = asset.stringValue("browser_download_url").orEmpty()
-            url.takeIf { name.endsWith(".apk", ignoreCase = true) && isHttpsUrl(it) }
+            asset.takeIf { name.endsWith(".apk", ignoreCase = true) && isHttpsUrl(url) }
         }
+        val apkUrl = apk?.stringValue("browser_download_url")
+        val apkSize = apk?.let { asset ->
+            (asset.get("size") as? com.google.gson.JsonPrimitive)
+                ?.takeIf { it.isNumber }
+                ?.asLong
+                ?.takeIf { it > 0 }
+        }
+        val apkSha256 = apk?.stringValue("digest")
+            ?.trim()
+            ?.lowercase()
+            ?.removePrefix("sha256:")
+            ?.takeIf { SHA256_PATTERN.matches(it) }
         return ReleaseInfo(
             tagName = tag,
             notes = json.stringValue("body").orEmpty(),
@@ -97,6 +113,8 @@ object UpdatePolicy {
             apkUrl = apkUrl,
             draft = json.booleanValue("draft") ?: false,
             prerelease = json.booleanValue("prerelease") ?: false,
+            apkSizeBytes = apkSize,
+            apkSha256 = apkSha256,
         )
     }
 
@@ -115,6 +133,8 @@ object UpdatePolicy {
             releaseUrl = release.releaseUrl,
             downloadUrl = apk ?: release.releaseUrl,
             isDirectApk = apk != null,
+            apkSizeBytes = release.apkSizeBytes.takeIf { apk != null },
+            apkSha256 = release.apkSha256.takeIf { apk != null },
         )
     }
 
@@ -136,6 +156,8 @@ object UpdatePolicy {
         val primitive = element.asJsonPrimitive
         return if (primitive.isBoolean) primitive.asBoolean else null
     }
+
+    private val SHA256_PATTERN = Regex("^[0-9a-f]{64}$")
 }
 
 /**

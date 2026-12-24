@@ -103,6 +103,12 @@ object PeriodTimes {
     }
 }
 
+data class WeekDateRange(val start: LocalDate, val end: LocalDate) {
+    /** 课表顶部显示的简短日期范围，例如“9月7日 - 9月13日”。 */
+    val label: String
+        get() = "${start.monthValue}月${start.dayOfMonth}日 - ${end.monthValue}月${end.dayOfMonth}日"
+}
+
 /** 教学周计算：以周一为一周的开始，开学日期所在周为第 1 教学周。 */
 object WeekCalculator {
     fun mondayOf(date: LocalDate): LocalDate =
@@ -121,4 +127,13 @@ object WeekCalculator {
     /** 把旧版的“锚点日期为第 N 周”换算为对应的开学日期（周一）。 */
     fun semesterStartFor(anchorDate: LocalDate, anchorWeek: Int): LocalDate =
         mondayOf(anchorDate).minusWeeks((anchorWeek - 1).coerceAtLeast(0).toLong())
+
+    /**
+     * 按“开学日期所在周为第 1 周”的规则，推算指定教学周的周一至周日日期。
+     * 与 [weekNumber] 使用同一套口径，切换周次或修改开学日期后课表顶部日期同步变化。
+     */
+    fun datesForWeek(semesterStart: LocalDate, week: Int): WeekDateRange {
+        val monday = mondayOf(semesterStart).plusWeeks((week.coerceAtLeast(1) - 1).toLong())
+        return WeekDateRange(monday, monday.plusDays(6))
+    }
 }

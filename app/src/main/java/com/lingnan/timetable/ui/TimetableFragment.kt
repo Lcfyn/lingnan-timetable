@@ -1,6 +1,12 @@
 package com.lingnan.timetable.ui
 
 import android.os.Bundle
+import android.graphics.Typeface
+import android.text.SpannableStringBuilder
+import android.text.Spanned
+import android.text.style.ForegroundColorSpan
+import android.text.style.RelativeSizeSpan
+import android.text.style.StyleSpan
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -17,6 +23,7 @@ import com.lingnan.timetable.core.AcademicTerm
 import com.lingnan.timetable.core.SessionExpiredException
 import com.lingnan.timetable.core.Terms
 import com.lingnan.timetable.core.TimetablePolicy
+import com.lingnan.timetable.core.WeekCalculator
 import com.lingnan.timetable.model.Course
 import com.lingnan.timetable.model.Timetable
 import kotlinx.coroutines.launch
@@ -107,6 +114,12 @@ class TimetableFragment : Fragment() {
         outState.putInt(KEY_WEEK, displayWeek)
     }
 
+    override fun onResume() {
+        super.onResume()
+        // 从“我的”修改开学日期后返回课表，立即按新日期刷新当前周的日期范围。
+        if (::btnTerm.isInitialized) render()
+    }
+
     /** 历史/当前学期沿用当前教学周；提前查看下一学期时从第 1 周开始。 */
     private fun startWeekFor(term: AcademicTerm): Int =
         if (Terms.isFuture(term)) 1 else repo.currentWeek().coerceIn(1, 30)
@@ -160,8 +173,8 @@ class TimetableFragment : Fragment() {
     }
 
     private fun render() {
-        btnTerm.text = currentTerm.label
-        btnCurrentWeek.text = if (Terms.isFuture(currentTerm)) "回到第 1 周" else "回到本周"
+        renderTermAndDate()
+        btnCurrentWeek.text = if (Terms.isFuture(currentTerm)) "回第1周" else "本周"
         tvWeekLabel.text = "第 $displayWeek 周"
         val data = timetable
         if (data == null) {
@@ -171,27 +184,47 @@ class TimetableFragment : Fragment() {
             tvEmpty.visibility = View.VISIBLE
             val futureFailure = emptyMessage == TimetablePolicy.FUTURE_UNAVAILABLE_MESSAGE
             tvEmpty.text = emptyMessage ?: "还没有课表数据\n点击右上角刷新，或切换学期后重试。"
-            tvSubtitle.text = if (futureFailure) {
-                "${currentTerm.label} · 暂无可查课表"
-            } else {
-                "${currentTerm.label} · 尚未加载"
-            }
+            tvSubtitle.text = if (futureFailure) "暂无可查课表" else "课表尚未加载"
             return
         }
         grid.visibility = View.VISIBLE
         tvEmpty.visibility = View.GONE
         grid.setData(data, displayWeek, repo.periodTimes())
-        val subtitle = buildString {
-            append(currentTerm.label)
-            if (data.student.name.isNotBlank()) append(" · ").append(data.student.name)
-        }
-        tvSubtitle.text = subtitle
+        val studentName = data.student.name.trim()
+        tvSubtitle.text = if (studentName.isNotBlank()) "$studentName · 已同步" else "课表已同步"
         if (data.warnings.isEmpty()) {
             tvWeekWarning.visibility = View.GONE
         } else {
             tvWeekWarning.visibility = View.VISIBLE
             tvWeekWarning.text = data.warnings.joinToString("\n") { "• $it" }
         }
+    }
+
+    /**
+     * 学期名称下方显示当前正在查看的教学周日期范围；第 1 周从开学日期所在周的周一开始。
+     * 日期随学期、周次和“我的 → 开学日期”设置实时变化。
+     */
+    private fun renderTermAndDate() {
+        val startDate = repo.semesterStartDate()
+        val dateLabel = if (startDate == null) {
+            "未设置开学日期"
+        } else {
+            WeekCalculator.datesForWeek(startDate, displayWeek).label
+        }
+        val title = currentTerm.label
+        val text = SpannableStringBuilder(title)
+        val dateStart = text.length + 1
+        text.append('\n').append(dateLabel)
+        text.setSpan(RelativeSizeSpan(0.86f), dateStart, text.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+        text.setSpan(
+            ForegroundColorSpan(requireContext().getColor(R.color.text_secondary)),
+            dateStart,
+            text.length,
+            Spanned.SPAN_EXCLUSIVE_EXCLUSIVE,
+        )
+        text.setSpan(StyleSpan(Typeface.NORMAL), dateStart, text.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+        btnTerm.text = text
+        btnTerm.contentDescription = "选择学期：$title，$dateLabel"
     }
 
     private fun showCourseDetail(course: Course) {

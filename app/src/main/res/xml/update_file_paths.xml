@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- 只暴露应用私有缓存中的更新安装包，不开放其他目录。 -->
+    <cache-path name="updates" path="updates/" />
+</paths>

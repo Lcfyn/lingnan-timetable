@@ -19,7 +19,7 @@ https://gh-proxy.org/https://api.github.com/repos/Lcfyn/lingnan-timetable/releas
 3. 用发布密钥验证 `app/build/outputs/apk/release/app-release.apk` 的 v2 签名，复制为 `F:\word\release\LingnanTimetable-v<版本>.apk`，并把 SHA-256 追加到 `F:\word\release\SHA256SUMS.txt`。**不要把 `keystore/`、`keystore.properties` 或密码提交到 Git。**
 4. 提交源码并打与版本一致的 tag，推送到 `https://github.com/Lcfyn/lingnan-timetable`。Git Credential Manager 交互卡住时，可使用本机已保存的 GitHub 凭据完成推送；不要把令牌写进 remote URL、脚本或仓库。
 5. 在 GitHub 创建**正式 Release**（非草稿、非预发布），tag 与版本一致，上传签名 APK 作为附件。没有 APK 附件时，App 会打开 Release 页面。
-6. 用安装了旧版本的 Android 8.0+ 设备启动 App，确认更新弹窗、版本号和说明正确；点「立即更新」应打开浏览器中的加速 APK 地址，下载后可用同一签名的 APK 覆盖安装并保留登录态和缓存。发布后检查加速 API；若仍返回旧版本，可能是节点缓存（约 3 分钟），稍后再测。
+6. 用安装了旧版本的 Android 8.0+ 设备启动 App，确认更新弹窗、版本号和说明正确；点「立即更新」应在 App 内显示实时下载进度，下载完成后校验 SHA-256 并调起系统安装器，用同一签名的 APK 覆盖安装后登录态和缓存仍在。发布后检查加速 API；若仍返回旧版本，可能是节点缓存（约 3 分钟），稍后再测。
 
 ## 官网与 GitHub Pages
 
@@ -29,11 +29,20 @@ https://gh-proxy.org/https://api.github.com/repos/Lcfyn/lingnan-timetable/releas
 
 ## 更新弹窗行为
 
-- Release 构建只请求 GitHub 的 HTTPS API；同一次运行至少间隔 6 小时检查一次，每次进程重新启动后会再次检查。
+- Release 构建只请求 GitHub 的 HTTPS API；同一次运行至少间隔 6 小时检查一次，进程重新启动后会再次检查。
 - 只提示正式 Release 的 `tag_name` 版本高于当前 `BuildConfig.VERSION_NAME` 的版本；草稿、预发布、同版本和旧版本均忽略。
 - 更新检查经 `gh-proxy.org` 请求 GitHub API，解析出的 APK 下载地址与 Release 页面链接也会加上加速前缀。
-- 不自动下载或安装，不需要 GitHub 账号；失败时静默跳过，不显示原始错误。
+- 检查更新失败时静默跳过，不显示原始错误，不需要 GitHub 账号。用户确认「立即更新」后在 App 内下载 APK，展示字节进度；应用切到后台或重建界面后继续下载，可取消或重试。下载与哈希校验通过后，由用户通过系统安装器确认安装；更新下载和校验只读取公开的 Release 文件，不上传账号、Cookie 或学习数据。
 - 更换仓库所有者、名称或加速服务时，同步修改 `app/build.gradle.kts` 的 `updateApiBase` 默认值和相关测试。
+
+## v1.5.0 发布说明（纯文本，可用于 GitHub Release 正文）
+
+```text
+岭师助手 v1.5.0
+
+应用内更新，一步到位
+发现新版本后，可以直接在 App 内下载安装包，实时查看进度，支持取消和重试。下载完成后会校验安装包并通过系统安装器完成安装，无需再跳转浏览器。
+```
 
 ## v1.4.4 发布说明（纯文本，可用于 GitHub Release 正文）
 
