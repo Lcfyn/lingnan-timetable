@@ -108,7 +108,10 @@ class MainActivity : AppCompatActivity() {
     private fun checkForUpdates() {
         lifecycleScope.launch {
             val update = withContext(Dispatchers.IO) {
-                UpdateChecker(apiBase = BuildConfig.UPDATE_API_BASE).checkForUpdate(BuildConfig.VERSION_NAME)
+                UpdateChecker(
+                    apiBase = BuildConfig.UPDATE_API_BASE,
+                    fallbackApiBase = BuildConfig.UPDATE_API_BASE_FALLBACK,
+                ).checkForUpdate(BuildConfig.VERSION_NAME)
             } ?: return@launch
             if (isFinishing || isDestroyed || sessionDialogShowing) return@launch
             updateManager.offerUpdate(update)

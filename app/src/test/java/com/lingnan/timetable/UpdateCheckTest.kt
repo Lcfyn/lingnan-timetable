@@ -6,6 +6,7 @@ import com.lingnan.timetable.core.AppVersion
 import com.lingnan.timetable.core.GitHubAcceleration
 import com.lingnan.timetable.core.UpdateChecker
 import com.lingnan.timetable.core.UpdatePolicy
+import okhttp3.OkHttpClient
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -111,7 +112,7 @@ class UpdateCheckTest {
     @Test
     fun checkerCallsLatestReleaseEndpointAndParsesHttpResponse() {
         LocalReleaseServer(releaseJson().toString()).use { server ->
-            val checker = UpdateChecker(apiBase = server.baseUrl)
+            val checker = UpdateChecker(apiBase = server.baseUrl, fallbackApiBase = null)
             val update = checker.checkForUpdate("1.0.2")
             assertNotNull(update)
             assertEquals("1.1.0", update!!.version)
@@ -126,14 +127,21 @@ class UpdateCheckTest {
     }
 
     @Test
-    fun defaultApiDownloadAndReleaseLinksUseGhProxy() {
-        assertEquals("https://gh-proxy.org/https://api.github.com", UpdateChecker.DEFAULT_API_BASE)
+    fun defaultLinksPreferNewMirrorAndKeepGhProxyAsBackup() {
+        assertEquals("https://xsadwsd.kdns.fr/https://api.github.com", UpdateChecker.DEFAULT_API_BASE)
+        assertEquals("https://gh-proxy.org/https://api.github.com", UpdateChecker.DEFAULT_FALLBACK_API_BASE)
         assertEquals(
-            "https://gh-proxy.org/https://api.github.com/repos/Lcfyn/lingnan-timetable/releases/latest",
+            "https://xsadwsd.kdns.fr/https://api.github.com/repos/Lcfyn/lingnan-timetable/releases/latest",
             UpdateChecker.latestReleaseUrl(),
         )
-        assertEquals("https://gh-proxy.org/$apkUrl", GitHubAcceleration.wrap(apkUrl))
-        assertEquals("https://gh-proxy.org/$releaseUrl", GitHubAcceleration.wrap(releaseUrl))
+        assertEquals(
+            "https://gh-proxy.org/https://api.github.com/repos/Lcfyn/lingnan-timetable/releases/latest",
+            UpdateChecker.latestReleaseUrl(UpdateChecker.DEFAULT_FALLBACK_API_BASE),
+        )
+        assertEquals("https://xsadwsd.kdns.fr/$apkUrl", GitHubAcceleration.wrap(apkUrl))
+        assertEquals("https://xsadwsd.kdns.fr/$releaseUrl", GitHubAcceleration.wrap(releaseUrl))
+        assertEquals("https://gh-proxy.org/$apkUrl", GitHubAcceleration.wrapBackup(apkUrl))
+        assertEquals("https://gh-proxy.org/$releaseUrl", GitHubAcceleration.wrapBackup(releaseUrl))
         assertEquals(
             "https://gh-proxy.org/https://objects.githubusercontent.com/releases/app.apk",
             GitHubAcceleration.wrap("https://gh-proxy.org/https://objects.githubusercontent.com/releases/app.apk"),
@@ -147,16 +155,76 @@ class UpdateCheckTest {
         assertEquals("not a url", GitHubAcceleration.wrap("not a url"))
 
         val update = UpdatePolicy.availableUpdate("1.0.2", UpdatePolicy.parseRelease(releaseJson()))!!
+        assertEquals(apkUrl, update.fallbackDownloadUrl)
         val accelerated = GitHubAcceleration.wrapUpdate(update)
-        assertEquals("https://gh-proxy.org/$apkUrl", accelerated.downloadUrl)
-        assertEquals("https://gh-proxy.org/$releaseUrl", accelerated.releaseUrl)
+        assertEquals("https://xsadwsd.kdns.fr/$apkUrl", accelerated.downloadUrl)
+        assertEquals("https://gh-proxy.org/$apkUrl", accelerated.fallbackDownloadUrl)
+        assertEquals("https://xsadwsd.kdns.fr/$releaseUrl", accelerated.releaseUrl)
+    }
+
+    @Test
+    fun checkerUsesPrimaryWithoutTouchingBackupWhenHealthy() {
+        LocalReleaseServer(releaseJson().toString()).use { primary ->
+            LocalReleaseServer("""{"message":"must not be used"}""").use { backup ->
+                val checker = UpdateChecker(
+                    client = localClient(),
+                    apiBase = primary.baseUrl,
+                    fallbackApiBase = backup.baseUrl,
+                )
+                assertNotNull(checker.checkForUpdate("1.0.2"))
+                assertNull(checker.checkForUpdate("1.1.0"))
+                assertEquals(2, primary.requestCount.get())
+                assertEquals(0, backup.requestCount.get())
+            }
+        }
+    }
+
+    @Test
+    fun checkerFallsBackWhenPrimaryIsRateLimited() {
+        LocalReleaseServer("""{"message":"API rate limit exceeded"}""").use { primary ->
+            primary.status.set(403)
+            LocalReleaseServer(releaseJson().toString()).use { backup ->
+                val checker = UpdateChecker(
+                    client = localClient(),
+                    apiBase = primary.baseUrl,
+                    fallbackApiBase = backup.baseUrl,
+                )
+                val update = checker.checkForUpdate("1.0.2")
+                assertNotNull(update)
+                assertEquals("1.1.0", update!!.version)
+                assertEquals("https://xsadwsd.kdns.fr/$apkUrl", update.downloadUrl)
+                assertEquals("https://gh-proxy.org/$apkUrl", update.fallbackDownloadUrl)
+                assertEquals(1, primary.requestCount.get())
+                assertEquals(1, backup.requestCount.get())
+            }
+        }
+    }
+
+    @Test
+    fun checkerFallsBackAfterPrimaryTimesOut() {
+        LocalReleaseServer(releaseJson().toString()).use { primary ->
+            primary.responseDelayMs = 1_500
+            LocalReleaseServer(releaseJson().toString()).use { backup ->
+                val checker = UpdateChecker(
+                    client = localClient(),
+                    apiBase = primary.baseUrl,
+                    fallbackApiBase = backup.baseUrl,
+                    primaryTimeoutMs = 250,
+                )
+                val update = checker.checkForUpdate("1.0.2")
+                assertNotNull(update)
+                assertEquals("1.1.0", update!!.version)
+                assertEquals(1, primary.requestCount.get())
+                assertEquals(1, backup.requestCount.get())
+            }
+        }
     }
 
     @Test
     fun checkerFailsSilentlyForHttpErrorsOrInvalidJson() {
         LocalReleaseServer("""{"message":"Not Found"}""").use { server ->
             server.status.set(404)
-            val checker = UpdateChecker(apiBase = server.baseUrl)
+            val checker = UpdateChecker(apiBase = server.baseUrl, fallbackApiBase = null)
             assertNull(checker.checkForUpdate("1.0.2"))
             server.status.set(200)
             server.body.set("not json at all")
@@ -168,6 +236,12 @@ class UpdateCheckTest {
             assertNull(checker.checkForUpdate("1.0.2"))
         }
     }
+
+    private fun localClient(): OkHttpClient = OkHttpClient.Builder()
+        .connectTimeout(1, java.util.concurrent.TimeUnit.SECONDS)
+        .readTimeout(2, java.util.concurrent.TimeUnit.SECONDS)
+        .callTimeout(3, java.util.concurrent.TimeUnit.SECONDS)
+        .build()
 
     private fun releaseJson(): JsonObject = JsonParser.parseString(
         """
@@ -190,6 +264,8 @@ class UpdateCheckTest {
         val status = AtomicInteger(200)
         val body = AtomicReference(initialBody)
         val requests = AtomicReference("")
+        val requestCount = AtomicInteger(0)
+        @Volatile var responseDelayMs: Long = 0
         private val socket = ServerSocket(0, 5, InetAddress.getByName("127.0.0.1"))
         private val executor = Executors.newSingleThreadExecutor()
         @Volatile private var running = true
@@ -203,31 +279,39 @@ class UpdateCheckTest {
                     } catch (e: Exception) {
                         if (!running) break else continue
                     }
-                    client.use { connection ->
-                        val reader = connection.getInputStream().bufferedReader(Charsets.UTF_8)
-                        val requestLine = reader.readLine() ?: return@use
-                        val headers = StringBuilder()
-                        while (true) {
-                            val line = reader.readLine() ?: break
-                            if (line.isEmpty()) break
-                            headers.append(line).append('\n')
+                    try {
+                        client.use { connection ->
+                            val reader = connection.getInputStream().bufferedReader(Charsets.UTF_8)
+                            val requestLine = reader.readLine() ?: return@use
+                            val headers = StringBuilder()
+                            while (true) {
+                                val line = reader.readLine() ?: break
+                                if (line.isEmpty()) break
+                                headers.append(line).append('\n')
+                            }
+                            requests.set("$requestLine\n$headers")
+                            requestCount.incrementAndGet()
+                            if (responseDelayMs > 0) Thread.sleep(responseDelayMs)
+                            val bytes = body.get().toByteArray(Charsets.UTF_8)
+                            val code = status.get()
+                            val reason = when (code) {
+                                200 -> "OK"
+                                403 -> "Forbidden"
+                                404 -> "Not Found"
+                                else -> "Internal Server Error"
+                            }
+                            val out = connection.getOutputStream()
+                            out.write(
+                                ("HTTP/1.1 $code $reason\r\n" +
+                                    "Content-Type: application/json; charset=utf-8\r\n" +
+                                    "Content-Length: ${bytes.size}\r\n" +
+                                    "Connection: close\r\n\r\n").toByteArray(Charsets.US_ASCII),
+                            )
+                            out.write(bytes)
+                            out.flush()
                         }
-                        requests.set("$requestLine\n$headers")
-                        val bytes = body.get().toByteArray(Charsets.UTF_8)
-                        val reason = when (status.get()) {
-                            200 -> "OK"
-                            404 -> "Not Found"
-                            else -> "Internal Server Error"
-                        }
-                        val out = connection.getOutputStream()
-                        out.write(
-                            ("HTTP/1.1 ${status.get()} $reason\r\n" +
-                                "Content-Type: application/json; charset=utf-8\r\n" +
-                                "Content-Length: ${bytes.size}\r\n" +
-                                "Connection: close\r\n\r\n").toByteArray(Charsets.US_ASCII),
-                        )
-                        out.write(bytes)
-                        out.flush()
+                    } catch (_: Exception) {
+                        // 超时测试中客户端会提前断开，服务器端写入失败属于预期。
                     }
                 }
             }

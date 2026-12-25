@@ -54,25 +54,38 @@ data class UpdateInfo(
     val isDirectApk: Boolean,
     val apkSizeBytes: Long? = null,
     val apkSha256: String? = null,
+    /** 主下载源不可用时的备用 APK 地址；没有 APK 附件时为 null。 */
+    val fallbackDownloadUrl: String? = null,
 )
 
-/** 国内网络访问 GitHub 时统一走 gh-proxy.org 加速；仅改写 GitHub 的 HTTPS 地址。 */
+/**
+ * 国内网络访问 GitHub 时优先走 xsadwsd.kdns.fr，主源超时或不可用时再由 gh-proxy.org 兜底。
+ * 只改写 GitHub 的 HTTPS 地址，不处理其它域名。
+ */
 object GitHubAcceleration {
-    const val PROXY_PREFIX = "https://gh-proxy.org/"
+    const val PRIMARY_PROXY_PREFIX = "https://xsadwsd.kdns.fr/"
+    const val BACKUP_PROXY_PREFIX = "https://gh-proxy.org/"
     private val GITHUB_HOSTS = setOf("github.com", "api.github.com")
 
-    fun wrap(url: String): String {
+    /** 用主源改写 GitHub 地址。 */
+    fun wrap(url: String): String = wrapWith(PRIMARY_PROXY_PREFIX, url)
+
+    /** 用备用源改写 GitHub 地址。 */
+    fun wrapBackup(url: String): String = wrapWith(BACKUP_PROXY_PREFIX, url)
+
+    private fun wrapWith(prefix: String, url: String): String {
         val raw = url.trim()
-        if (raw.startsWith(PROXY_PREFIX)) return raw
+        if (raw.startsWith(PRIMARY_PROXY_PREFIX) || raw.startsWith(BACKUP_PROXY_PREFIX)) return raw
         val uri = runCatching { URI(raw) }.getOrNull() ?: return raw
         val github = uri.scheme.equals("https", ignoreCase = true) &&
             GITHUB_HOSTS.any { uri.host.equals(it, ignoreCase = true) }
-        return if (github) PROXY_PREFIX + raw else raw
+        return if (github) prefix + raw else raw
     }
 
     fun wrapUpdate(info: UpdateInfo): UpdateInfo = info.copy(
         releaseUrl = wrap(info.releaseUrl),
         downloadUrl = wrap(info.downloadUrl),
+        fallbackDownloadUrl = info.fallbackDownloadUrl?.let(::wrapBackup),
     )
 }
 
@@ -135,6 +148,7 @@ object UpdatePolicy {
             isDirectApk = apk != null,
             apkSizeBytes = release.apkSizeBytes.takeIf { apk != null },
             apkSha256 = release.apkSha256.takeIf { apk != null },
+            fallbackDownloadUrl = apk,
         )
     }
 
@@ -162,19 +176,36 @@ object UpdatePolicy {
 
 /**
  * 读取本仓库最新正式 Release。只读公开的 GitHub API，不发送任何账号、Cookie 或设备信息。
- * API、下载链接和发布页统一经 gh-proxy.org 加速，返回给界面的地址均已可直接访问。
- * 网络失败、限流、无 Release 或响应异常都静默返回 null，不影响 App 正常使用。
+ * 先经 xsadwsd.kdns.fr 请求；主源超时、网络失败、限流或响应异常时自动改走 gh-proxy.org。
+ * 返回的下载地址同样以主源为先、备用源兜底。全部失败、无 Release 或响应异常都静默返回 null。
  */
 class UpdateChecker(
     private val client: OkHttpClient = defaultClient(),
     private val apiBase: String = DEFAULT_API_BASE,
+    private val fallbackApiBase: String? = DEFAULT_FALLBACK_API_BASE,
+    private val primaryTimeoutMs: Long = PRIMARY_TIMEOUT_MS,
 ) {
     fun checkForUpdate(
         currentVersion: String,
         owner: String = GITHUB_OWNER,
         repo: String = GITHUB_REPO,
     ): UpdateInfo? {
-        val url = latestReleaseUrl(apiBase, owner, repo)
+        val sources = listOfNotNull(
+            apiBase.trim().takeIf { it.isNotEmpty() },
+            fallbackApiBase?.trim()?.takeIf { it.isNotEmpty() },
+        ).distinct()
+        for ((index, base) in sources.withIndex()) {
+            val release = fetchLatestRelease(
+                url = latestReleaseUrl(base, owner, repo),
+                timeoutMs = if (index == 0) primaryTimeoutMs else null,
+            ) ?: continue
+            // 主源已经返回合法 Release 时以它为准；即使当前已是最新版，也不再请求备用源。
+            return UpdatePolicy.availableUpdate(currentVersion, release)?.let(GitHubAcceleration::wrapUpdate)
+        }
+        return null
+    }
+
+    private fun fetchLatestRelease(url: String, timeoutMs: Long?): ReleaseInfo? {
         val request = Request.Builder()
             .url(url)
             .header("Accept", "application/vnd.github+json")
@@ -182,12 +213,13 @@ class UpdateChecker(
             .header("X-GitHub-Api-Version", "2022-11-28")
             .build()
         return try {
-            client.newCall(request).execute().use { response ->
+            val call = client.newCall(request)
+            if (timeoutMs != null) call.timeout().timeout(timeoutMs, TimeUnit.MILLISECONDS)
+            call.execute().use { response ->
                 if (!response.isSuccessful) return null
                 val body = response.body?.string() ?: return null
                 val element = JsonParser.parseString(body)
-                val release = (element as? JsonObject)?.let(UpdatePolicy::parseRelease) ?: return null
-                UpdatePolicy.availableUpdate(currentVersion, release)?.let(GitHubAcceleration::wrapUpdate)
+                (element as? JsonObject)?.let(UpdatePolicy::parseRelease)
             }
         } catch (e: Exception) {
             null
@@ -197,7 +229,11 @@ class UpdateChecker(
     companion object {
         const val GITHUB_OWNER = "Lcfyn"
         const val GITHUB_REPO = "lingnan-timetable"
-        const val DEFAULT_API_BASE = "https://gh-proxy.org/https://api.github.com"
+        const val DEFAULT_API_BASE = "https://xsadwsd.kdns.fr/https://api.github.com"
+        const val DEFAULT_FALLBACK_API_BASE = "https://gh-proxy.org/https://api.github.com"
+
+        /** 单次更新检查不应让用户等太久；主源超时后立即尝试备用源。 */
+        const val PRIMARY_TIMEOUT_MS = 8_000L
 
         fun latestReleaseUrl(
             apiBase: String = DEFAULT_API_BASE,

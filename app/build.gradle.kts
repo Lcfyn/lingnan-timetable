@@ -5,8 +5,11 @@ plugins {
     id("org.jetbrains.kotlin.android")
 }
 
-// 正式构建默认经 gh-proxy.org 请求 GitHub 公开 API；本地联调时可用 -PupdateApiBase=... 覆盖。
+// 正式构建先经 xsadwsd.kdns.fr、超时或失败后经 gh-proxy.org 请求 GitHub 公开 API。
+// 本地联调时可用 -PupdateApiBase=... / -PupdateFallbackApiBase=... 覆盖，正式包不要覆盖。
 val updateApiBase = providers.gradleProperty("updateApiBase")
+    .orElse("https://xsadwsd.kdns.fr/https://api.github.com")
+val updateFallbackApiBase = providers.gradleProperty("updateFallbackApiBase")
     .orElse("https://gh-proxy.org/https://api.github.com")
 
 val keystoreProperties = Properties().apply {
@@ -23,9 +26,10 @@ android {
         applicationId = "com.lingnan.timetable"
         minSdk = 26
         targetSdk = 35
-        versionCode = 14
-        versionName = "1.5.0"
+        versionCode = 15
+        versionName = "1.5.1"
         buildConfigField("String", "UPDATE_API_BASE", "\"${updateApiBase.get()}\"")
+        buildConfigField("String", "UPDATE_API_BASE_FALLBACK", "\"${updateFallbackApiBase.get()}\"")
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables { useSupportLibrary = true }

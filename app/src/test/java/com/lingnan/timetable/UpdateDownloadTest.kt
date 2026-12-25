@@ -21,6 +21,7 @@ import java.net.ServerSocket
 import java.nio.file.Files
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicReference
 
 class UpdateDownloadTest {
@@ -172,7 +173,90 @@ class UpdateDownloadTest {
         }
     }
 
-    private fun updateFor(server: ArtifactServer, size: Long?, hash: String?) = UpdateInfo(
+    @Test
+    fun usesPrimaryWithoutTouchingBackupWhenHealthy() = runBlocking {
+        val dir = Files.createTempDirectory("lingshi-update-primary").toFile()
+        try {
+            ArtifactServer(payload).use { primary ->
+                ArtifactServer(payload).use { backup ->
+                    val update = updateFor(
+                        primary,
+                        size = payload.size.toLong(),
+                        hash = digest,
+                        fallbackServer = backup,
+                    )
+                    val file = UpdateApkDownloader(dir, testClient()).download(update)
+                    assertArrayEquals(payload, file.readBytes())
+                    assertEquals(1, primary.requestCount.get())
+                    assertEquals(0, backup.requestCount.get())
+                }
+            }
+        } finally {
+            dir.deleteRecursively()
+        }
+    }
+
+    @Test
+    fun fallsBackToBackupWhenPrimaryReturnsHttpError() = runBlocking {
+        val dir = Files.createTempDirectory("lingshi-update-http-fallback").toFile()
+        try {
+            ArtifactServer(payload, status = 503).use { primary ->
+                ArtifactServer(payload).use { backup ->
+                    val update = updateFor(
+                        primary,
+                        size = payload.size.toLong(),
+                        hash = digest,
+                        fallbackServer = backup,
+                    )
+                    val file = UpdateApkDownloader(dir, testClient()).download(update)
+                    assertArrayEquals(payload, file.readBytes())
+                    assertEquals(1, primary.requestCount.get())
+                    assertEquals(1, backup.requestCount.get())
+                    assertTrue(backup.lastRequest.get().startsWith("GET /app.apk HTTP/1.1"))
+                    assertFalse(dir.listFiles().orEmpty().any { it.name.endsWith(".part") })
+                }
+            }
+        } finally {
+            dir.deleteRecursively()
+        }
+    }
+
+    @Test
+    fun fallsBackToBackupAfterPrimaryTimesOut() = runBlocking {
+        val dir = Files.createTempDirectory("lingshi-update-timeout-fallback").toFile()
+        try {
+            ArtifactServer(payload).use { primary ->
+                primary.responseDelayMs = 1_500
+                ArtifactServer(payload).use { backup ->
+                    val update = updateFor(
+                        primary,
+                        size = payload.size.toLong(),
+                        hash = digest,
+                        fallbackServer = backup,
+                    )
+                    val progress = mutableListOf<Long>()
+                    val file = UpdateApkDownloader(dir, timeoutClient()).download(
+                        update = update,
+                        onProgress = { progress += it.bytesDownloaded },
+                    )
+                    assertArrayEquals(payload, file.readBytes())
+                    assertEquals(1, primary.requestCount.get())
+                    assertEquals(1, backup.requestCount.get())
+                    assertTrue(progress.first() == 0L)
+                    assertEquals(payload.size.toLong(), progress.last())
+                }
+            }
+        } finally {
+            dir.deleteRecursively()
+        }
+    }
+
+    private fun updateFor(
+        server: ArtifactServer,
+        size: Long?,
+        hash: String?,
+        fallbackServer: ArtifactServer? = null,
+    ) = UpdateInfo(
         version = "1.5.0",
         notes = "test",
         releaseUrl = "https://github.com/Lcfyn/lingnan-timetable/releases/tag/v1.5.0",
@@ -180,6 +264,7 @@ class UpdateDownloadTest {
         isDirectApk = true,
         apkSizeBytes = size,
         apkSha256 = hash,
+        fallbackDownloadUrl = fallbackServer?.let { "${it.baseUrl}/app.apk" },
     )
 
     private fun testClient(): OkHttpClient = OkHttpClient.Builder()
@@ -187,11 +272,18 @@ class UpdateDownloadTest {
         .readTimeout(5, TimeUnit.SECONDS)
         .build()
 
+    private fun timeoutClient(): OkHttpClient = OkHttpClient.Builder()
+        .connectTimeout(1, TimeUnit.SECONDS)
+        .readTimeout(250, TimeUnit.MILLISECONDS)
+        .build()
+
     /** 与本机真实 HTTP 端口通信，验证 OkHttp 的流式读取和下载器写盘逻辑。 */
     private class ArtifactServer(private val payload: ByteArray, private val status: Int = 200) : AutoCloseable {
         private val socket = ServerSocket(0, 5, InetAddress.getByName("127.0.0.1"))
         private val executor = Executors.newSingleThreadExecutor()
         val lastRequest = AtomicReference("")
+        val requestCount = AtomicInteger(0)
+        @Volatile var responseDelayMs: Long = 0
         val baseUrl: String = "http://127.0.0.1:${socket.localPort}"
         @Volatile private var running = true
 
@@ -203,27 +295,37 @@ class UpdateDownloadTest {
                     } catch (e: Exception) {
                         if (!running) break else continue
                     }
-                    connection.use { client ->
-                        val reader = client.getInputStream().bufferedReader(Charsets.ISO_8859_1)
-                        val requestLine = reader.readLine() ?: return@use
-                        val headers = StringBuilder(requestLine).append('\n')
-                        while (true) {
-                            val line = reader.readLine() ?: break
-                            if (line.isEmpty()) break
-                            headers.append(line).append('\n')
+                    try {
+                        connection.use { client ->
+                            val reader = client.getInputStream().bufferedReader(Charsets.ISO_8859_1)
+                            val requestLine = reader.readLine() ?: return@use
+                            val headers = StringBuilder(requestLine).append('\n')
+                            while (true) {
+                                val line = reader.readLine() ?: break
+                                if (line.isEmpty()) break
+                                headers.append(line).append('\n')
+                            }
+                            lastRequest.set(headers.toString())
+                            requestCount.incrementAndGet()
+                            if (responseDelayMs > 0) Thread.sleep(responseDelayMs)
+                            val out = client.getOutputStream()
+                            val body = if (status == 200) payload else ByteArray(0)
+                            val reason = when (status) {
+                                200 -> "OK"
+                                503 -> "Service Unavailable"
+                                else -> "Not Found"
+                            }
+                            out.write(
+                                ("HTTP/1.1 $status $reason\r\n" +
+                                    "Content-Type: application/vnd.android.package-archive\r\n" +
+                                    "Content-Length: ${body.size}\r\n" +
+                                    "Connection: close\r\n\r\n").toByteArray(Charsets.US_ASCII),
+                            )
+                            out.write(body)
+                            out.flush()
                         }
-                        lastRequest.set(headers.toString())
-                        val out = client.getOutputStream()
-                        val body = if (status == 200) payload else ByteArray(0)
-                        val reason = if (status == 200) "OK" else "Not Found"
-                        out.write(
-                            ("HTTP/1.1 $status $reason\r\n" +
-                                "Content-Type: application/vnd.android.package-archive\r\n" +
-                                "Content-Length: ${body.size}\r\n" +
-                                "Connection: close\r\n\r\n").toByteArray(Charsets.US_ASCII),
-                        )
-                        out.write(body)
-                        out.flush()
+                    } catch (_: Exception) {
+                        // 超时测试中客户端会提前断开，服务器端写入失败属于预期。
                     }
                 }
             }

@@ -2,6 +2,7 @@ package com.lingnan.timetable.core
 
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import okhttp3.Call
@@ -54,8 +55,9 @@ object UpdateDownloadPolicy {
 /**
  * 把更新安装包流式下载到应用私有缓存目录。
  *
- * 下载过程不会经过外部浏览器；先写入 .part 临时文件，确认文件大小与 GitHub 提供的 SHA-256
- * 摘要一致后才替换为正式 APK。网络错误、校验失败和取消都不会留下可被安装的残缺文件。
+ * 下载过程不会经过外部浏览器；先尝试主源，超时或不可用时自动从备用源重新下载。
+ * 先写入 .part 临时文件，确认文件大小与 GitHub 提供的 SHA-256 摘要一致后才替换为正式 APK。
+ * 网络错误、校验失败和取消都不会留下可被安装的残缺文件。
  */
 class UpdateApkDownloader(
     private val directory: File,
@@ -76,99 +78,150 @@ class UpdateApkDownloader(
         if (expectedSize != null && expectedSize > UpdateDownloadPolicy.MAX_APK_BYTES) {
             throw UpdateDownloadException("安装包大小异常，请稍后重试")
         }
+        val sources = listOfNotNull(update.downloadUrl, update.fallbackDownloadUrl)
+            .map { it.trim() }
+            .filter { it.isNotEmpty() }
+            .distinct()
+        if (sources.isEmpty()) throw UpdateDownloadException("下载地址无效，请稍后重试")
         val target = File(directory, UpdateDownloadPolicy.filename(update.version))
         val part = File(directory, "${target.name}.part")
         target.delete()
         part.delete()
 
-        try {
-            val request = Request.Builder()
-                .url(update.downloadUrl)
-                .header("User-Agent", "LingnanTimetable-Android")
-                .header("Accept", "application/vnd.android.package-archive, application/octet-stream, */*")
-                .build()
-            val call = client.newCall(request)
-            onCall(call)
-            call.execute().use { response ->
-                if (!response.isSuccessful) {
-                    throw UpdateDownloadException("下载失败（HTTP ${response.code}），请稍后重试")
-                }
-                val body = response.body ?: throw UpdateDownloadException("下载失败：服务器未返回安装包")
-                val headerSize = body.contentLength().takeIf { it > 0L }
-                val total = expectedSize ?: headerSize ?: -1L
-                if (total > UpdateDownloadPolicy.MAX_APK_BYTES) {
-                    throw UpdateDownloadException("安装包大小异常，请稍后重试")
-                }
-                val digest = MessageDigest.getInstance("SHA-256")
-                var downloaded = 0L
-                var lastReportAt = 0L
-
-                part.outputStream().buffered().use { output ->
-                    val source = body.source()
-                    val buffer = ByteArray(32 * 1024)
-                    while (true) {
-                        ensureActive()
-                        val read = source.read(buffer, 0, buffer.size)
-                        if (read == -1) break
-                        output.write(buffer, 0, read)
-                        digest.update(buffer, 0, read)
-                        downloaded += read
-                        if (downloaded > UpdateDownloadPolicy.MAX_APK_BYTES) {
-                            throw UpdateDownloadException("安装包大小异常，请稍后重试")
-                        }
-                        val now = System.nanoTime()
-                        if (now - lastReportAt >= 80_000_000L) {
-                            onProgress(UpdateDownloadProgress(downloaded, total))
-                            lastReportAt = now
-                        }
-                    }
-                    onProgress(UpdateDownloadProgress(downloaded, total))
-                }
-                if (downloaded <= 0L) throw UpdateDownloadException("安装包为空，请稍后重试")
-                if (expectedSize != null && downloaded != expectedSize) {
-                    throw UpdateDownloadException("安装包下载不完整，请重试")
-                }
-                if (headerSize != null && downloaded != headerSize) {
-                    throw UpdateDownloadException("安装包下载不完整，请重试")
-                }
-                onVerifying(UpdateDownloadProgress(downloaded, total))
-                val actualHash = digest.digest().joinToString("") { "%02x".format(it) }
-                if (!expectedHash.isNullOrBlank() && !actualHash.equals(expectedHash, ignoreCase = true)) {
-                    throw UpdateDownloadException("安装包校验失败，请重新下载")
-                }
-                if (target.exists() && !target.delete()) {
-                    throw UpdateDownloadException("无法写入更新安装包，请稍后重试")
-                }
-                if (!part.renameTo(target)) {
-                    if (runCatching { part.copyTo(target, overwrite = true) }.isFailure) {
-                        target.delete()
-                        throw UpdateDownloadException("无法保存更新安装包，请检查存储空间后重试")
-                    }
-                    part.delete()
-                }
-                directory.listFiles()
-                    ?.filter { it.name != target.name && it.name.startsWith("lingshi-assistant-") }
-                    ?.forEach { it.delete() }
-                target
+        var lastFailure: UpdateDownloadException? = null
+        for ((index, sourceUrl) in sources.withIndex()) {
+            if (index > 0) {
+                ensureActive()
+                part.delete()
+                target.delete()
+                // 切换备用源后从头下载，让进度条也从零开始。
+                onProgress(UpdateDownloadProgress(0L, expectedSize ?: -1L))
             }
-        } catch (e: CancellationException) {
-            part.delete()
-            target.delete()
-            throw e
-        } catch (e: UpdateDownloadException) {
-            part.delete()
-            target.delete()
-            throw e
-        } catch (e: IOException) {
-            part.delete()
-            target.delete()
-            throw UpdateDownloadException("下载中断，请检查网络或存储空间后重试")
-        } catch (e: Exception) {
-            part.delete()
-            target.delete()
-            throw UpdateDownloadException("下载失败，请稍后重试")
+            try {
+                return@withContext downloadFromSource(
+                    url = sourceUrl,
+                    target = target,
+                    part = part,
+                    expectedSize = expectedSize,
+                    expectedHash = expectedHash,
+                    onCall = onCall,
+                    onProgress = onProgress,
+                    onVerifying = onVerifying,
+                )
+            } catch (e: CancellationException) {
+                part.delete()
+                target.delete()
+                throw e
+            } catch (e: SourceUnavailableException) {
+                part.delete()
+                target.delete()
+                val failure = UpdateDownloadException(e.message ?: "下载失败，请稍后重试")
+                lastFailure = failure
+                if (index == sources.lastIndex) throw failure
+            } catch (e: UpdateDownloadException) {
+                part.delete()
+                target.delete()
+                throw e
+            } catch (e: IOException) {
+                part.delete()
+                target.delete()
+                // 取消也常以 IOException 形式返回；先确认协程仍有效，避免取消后又切换备用源。
+                ensureActive()
+                val failure = UpdateDownloadException("下载中断，请检查网络或存储空间后重试")
+                lastFailure = failure
+                if (index == sources.lastIndex) throw failure
+            } catch (e: Exception) {
+                part.delete()
+                target.delete()
+                throw UpdateDownloadException("下载失败，请稍后重试")
+            }
+        }
+        throw lastFailure ?: UpdateDownloadException("下载失败，请稍后重试")
+    }
+
+    private suspend fun downloadFromSource(
+        url: String,
+        target: File,
+        part: File,
+        expectedSize: Long?,
+        expectedHash: String?,
+        onCall: (Call) -> Unit,
+        onProgress: (UpdateDownloadProgress) -> Unit,
+        onVerifying: (UpdateDownloadProgress) -> Unit,
+    ): File {
+        val request = Request.Builder()
+            .url(url)
+            .header("User-Agent", "LingnanTimetable-Android")
+            .header("Accept", "application/vnd.android.package-archive, application/octet-stream, */*")
+            .build()
+        val call = client.newCall(request)
+        onCall(call)
+        call.execute().use { response ->
+            if (!response.isSuccessful) {
+                throw SourceUnavailableException("下载失败（HTTP ${response.code}），请稍后重试")
+            }
+            val body = response.body ?: throw UpdateDownloadException("下载失败：服务器未返回安装包")
+            val headerSize = body.contentLength().takeIf { it > 0L }
+            val total = expectedSize ?: headerSize ?: -1L
+            if (total > UpdateDownloadPolicy.MAX_APK_BYTES) {
+                throw UpdateDownloadException("安装包大小异常，请稍后重试")
+            }
+            val digest = MessageDigest.getInstance("SHA-256")
+            var downloaded = 0L
+            var lastReportAt = 0L
+
+            part.outputStream().buffered().use { output ->
+                val source = body.source()
+                val buffer = ByteArray(32 * 1024)
+                while (true) {
+                    currentCoroutineContext().ensureActive()
+                    val read = source.read(buffer, 0, buffer.size)
+                    if (read == -1) break
+                    output.write(buffer, 0, read)
+                    digest.update(buffer, 0, read)
+                    downloaded += read
+                    if (downloaded > UpdateDownloadPolicy.MAX_APK_BYTES) {
+                        throw UpdateDownloadException("安装包大小异常，请稍后重试")
+                    }
+                    val now = System.nanoTime()
+                    if (now - lastReportAt >= 80_000_000L) {
+                        onProgress(UpdateDownloadProgress(downloaded, total))
+                        lastReportAt = now
+                    }
+                }
+                onProgress(UpdateDownloadProgress(downloaded, total))
+            }
+            if (downloaded <= 0L) throw UpdateDownloadException("安装包为空，请稍后重试")
+            if (expectedSize != null && downloaded != expectedSize) {
+                throw UpdateDownloadException("安装包下载不完整，请重试")
+            }
+            if (headerSize != null && downloaded != headerSize) {
+                throw UpdateDownloadException("安装包下载不完整，请重试")
+            }
+            onVerifying(UpdateDownloadProgress(downloaded, total))
+            val actualHash = digest.digest().joinToString("") { "%02x".format(it) }
+            if (!expectedHash.isNullOrBlank() && !actualHash.equals(expectedHash, ignoreCase = true)) {
+                throw UpdateDownloadException("安装包校验失败，请重新下载")
+            }
+            if (target.exists() && !target.delete()) {
+                throw UpdateDownloadException("无法写入更新安装包，请稍后重试")
+            }
+            if (!part.renameTo(target)) {
+                if (runCatching { part.copyTo(target, overwrite = true) }.isFailure) {
+                    target.delete()
+                    throw UpdateDownloadException("无法保存更新安装包，请检查存储空间后重试")
+                }
+                part.delete()
+            }
+            directory.listFiles()
+                ?.filter { it.name != target.name && it.name.startsWith("lingshi-assistant-") }
+                ?.forEach { it.delete() }
+            return target
         }
     }
+
+    /** 主源返回非成功 HTTP 状态时视为该源不可用，继续尝试备用源。 */
+    private class SourceUnavailableException(message: String) : Exception(message)
 
     companion object {
         private fun defaultClient(): OkHttpClient = OkHttpClient.Builder()

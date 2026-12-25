@@ -6,13 +6,13 @@
 
 ## 官方网站
 
-访问 [岭师助手官网](https://lingshi.185-199-110-153.sslip.io/)：查看应用简介、界面预览、Android 安装包下载（支持 `gh-proxy.org` 加速）和常见问题。官网是纯静态页面，源码位于本仓库的 `docs/` 目录，由 GitHub Pages 托管，域名通过 sslip.io 解析。
+访问 [岭师助手官网](https://lingshi.185-199-110-153.sslip.io/)：查看应用简介、界面预览、Android 安装包下载（优先使用 `xsadwsd.kdns.fr` 加速，`gh-proxy.org` 备用）和常见问题。官网是纯静态页面，源码位于本仓库的 `docs/` 目录，由 GitHub Pages 托管，域名通过 sslip.io 解析。
 
 ## 下载与安装
 
-- **当前版本**：`1.5.0`（versionCode 14），包名 `com.lingnan.timetable`。
+- **当前版本**：`1.5.1`（versionCode 15），包名 `com.lingnan.timetable`。
 - **系统要求**：Android 8.0（API 26）及以上。
-- **安装包**：在 [GitHub Releases](https://github.com/Lcfyn/lingnan-timetable/releases/latest) 下载 `LingnanTimetable-v1.5.0.apk`。无法直连 GitHub 时可[通过 gh-proxy.org 加速下载](https://gh-proxy.org/https://github.com/Lcfyn/lingnan-timetable/releases/download/v1.5.0/LingnanTimetable-v1.5.0.apk)，或打开[加速后的 Releases 页面](https://gh-proxy.org/https://github.com/Lcfyn/lingnan-timetable/releases/latest)。
+- **安装包**：在 [GitHub Releases](https://github.com/Lcfyn/lingnan-timetable/releases/latest) 下载 `LingnanTimetable-v1.5.1.apk`。无法直连 GitHub 时可[通过 xsadwsd.kdns.fr 加速下载](https://xsadwsd.kdns.fr/https://github.com/Lcfyn/lingnan-timetable/releases/download/v1.5.1/LingnanTimetable-v1.5.1.apk)；若主线路不可用，可改用 [gh-proxy.org 备用下载](https://gh-proxy.org/https://github.com/Lcfyn/lingnan-timetable/releases/download/v1.5.1/LingnanTimetable-v1.5.1.apk)。
 - 发布包使用固定的签名证书，可覆盖安装此前的正式版本并保留登录态和缓存；首次安装或覆盖升级后，请在系统提示中确认安装。
 
 ## 界面预览
@@ -31,6 +31,7 @@
 
 只记录面向同学的重要功能变化，小修小补不单独列为版本日志。
 
+- **1.5.1 · 更新线路优化**：版本检测和安装包下载优先使用新的加速线路，主线路超时或不可用时自动切换备用线路，减少因单一线路不可用导致的更新失败。
 - **1.5.0 · 应用内更新**：发现新版本后，可直接在 App 内下载安装包，实时显示进度，支持取消、重试和 SHA-256 完整性校验；下载完成后直接调起安装，不再跳转浏览器。长时间未使用导致教务会话过期时，也会自动恢复并继续当前查询。
 - **1.4.0 · 全新圆润界面**：课表、成绩、考试、我的、登录和关于页面全面焕新，采用与官网一致的薄荷青绿配色、阳光渐变、圆角卡片和轻量动效；课程网格、作息编辑与弹窗也同步采用更柔和的圆角样式。原有课表、提醒、成绩与成绩单、考试、导出和更新功能保持不变。
 - **1.3.0 · 岭师助手**：正式更名为「岭师助手」。在「我的 → 学习设置」中用**开学日期**代替手工校准教学周，当前教学周自动推算，历史学期的旧校准数据自动换算。新增「关于岭师助手」和「软件反馈」；关于页包含应用简介、技术栈、免责声明和版本号，反馈弹窗显示联系邮箱，可一键复制或写邮件。
@@ -67,8 +68,8 @@
 
 ### 版本更新
 
-- App 启动进入前台时通过 `gh-proxy.org` 获取 `Lcfyn/lingnan-timetable` 的 GitHub 最新正式 Release；两次检查至少间隔 6 小时。
-- 如果最新正式版本高于当前安装版本，会弹出更新窗口，显示新旧版本号和更新说明。「立即更新」会在 App 内直接下载经 `gh-proxy.org` 加速的正式 APK，实时显示进度，可随时取消或重试；下载完成后校验大小与 SHA-256，再通过系统安装器确认安装。首次使用需在系统设置中允许「安装未知应用」；没有 APK 附件时仍会打开 Release 页面。
+- App 启动进入前台时优先通过 `xsadwsd.kdns.fr` 获取 `Lcfyn/lingnan-timetable` 的 GitHub 最新正式 Release；主源超时或返回异常时自动切换到 `gh-proxy.org`。两次检查至少间隔 6 小时。
+- 如果最新正式版本高于当前安装版本，会弹出更新窗口，显示新旧版本号和更新说明。「立即更新」会在 App 内优先下载经 `xsadwsd.kdns.fr` 加速的正式 APK，主源超时或不可用时自动从头通过 `gh-proxy.org` 备用源下载，实时显示进度，可随时取消或重试；下载完成后校验大小与 SHA-256，再通过系统安装器确认安装。首次使用需在系统设置中允许「安装未知应用」；没有 APK 附件时仍会打开 Release 页面。
 - 只比较正式版本；检查失败（断网、限流等）时静默跳过，不影响正常使用。
 
 ### 关于、反馈与账号隐私
@@ -89,9 +90,9 @@
 .\gradlew.bat assembleRelease --console=plain
 ```
 
-- 单元测试覆盖密码协议、课表/成绩/考试解析、教学周计算、查询错误归一化、会话恢复策略、官方成绩单流程与 PDF 校验、版本比较与 GitHub 加速、安装包下载与完整性校验等；当前 **51 项 JVM 单元测试全部通过**。
+- 单元测试覆盖密码协议、课表/成绩/考试解析、教学周计算、查询错误归一化、会话恢复策略、官方成绩单流程与 PDF 校验、版本比较与 GitHub 加速、主备更新源切换、安装包下载与完整性校验等；当前 **57 项 JVM 单元测试全部通过**。
 - 调试包：`app/build/outputs/apk/debug/app-debug.apk`；发布包：`app/build/outputs/apk/release/app-release.apk`。
-- 正式构建默认的更新 API 为 `https://gh-proxy.org/https://api.github.com`。本地联调时可用 `-PupdateApiBase=...` 覆盖，**交付用的正式包请不要覆盖**。只有 debug 构建允许访问本机明文测试服务。
+- 正式构建默认先请求 `https://xsadwsd.kdns.fr/https://api.github.com`，主源超时或异常时回退到 `https://gh-proxy.org/https://api.github.com`。本地联调时可用 `-PupdateApiBase=...`、`-PupdateFallbackApiBase=...` 覆盖，**交付用的正式包请不要覆盖**。只有 debug 构建允许访问本机明文测试服务。
 - 发布使用根目录的专用 `keystore/lingnan-release.jks` 和 `keystore.properties` 自动签名；这些文件与密码**不会提交到 Git**。没有私钥也可以编译未签名包，但无法升级已安装的正式版本。发布步骤见 [RELEASING.md](RELEASING.md)。
 
 ## 项目结构
