@@ -96,7 +96,7 @@
         android:textSize="12sp"
         android:visibility="gone" />
 
-    <!-- 一行的控制区：学期按钮两行显示（学期 + 本周日期范围），右侧为周次步进。 -->
+    <!-- 一行的控制区：左侧选择学期，右侧为周次步进；具体日期随星期显示在课表表头。 -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -110,13 +110,13 @@
             android:id="@+id/btn_term_timetable"
             style="@style/Widget.Lingnan.Button.Pill.Outlined"
             android:layout_width="0dp"
-            android:layout_height="56dp"
+            android:layout_height="42dp"
             android:layout_weight="1"
             android:ellipsize="end"
             android:gravity="start|center_vertical"
             android:includeFontPadding="false"
             android:letterSpacing="0"
-            android:maxLines="2"
+            android:maxLines="1"
             android:paddingStart="14dp"
             android:paddingEnd="3dp"
             android:text="选择学期"

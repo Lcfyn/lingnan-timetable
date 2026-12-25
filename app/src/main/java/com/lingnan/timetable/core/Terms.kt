@@ -104,7 +104,7 @@ object PeriodTimes {
 }
 
 data class WeekDateRange(val start: LocalDate, val end: LocalDate) {
-    /** 课表顶部显示的简短日期范围，例如“9月7日 - 9月13日”。 */
+    /** 一段教学周的简短日期范围，例如“9月7日 - 9月13日”。 */
     val label: String
         get() = "${start.monthValue}月${start.dayOfMonth}日 - ${end.monthValue}月${end.dayOfMonth}日"
 }

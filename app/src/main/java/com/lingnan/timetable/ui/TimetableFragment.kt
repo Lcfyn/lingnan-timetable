@@ -1,12 +1,6 @@
 package com.lingnan.timetable.ui
 
 import android.os.Bundle
-import android.graphics.Typeface
-import android.text.SpannableStringBuilder
-import android.text.Spanned
-import android.text.style.ForegroundColorSpan
-import android.text.style.RelativeSizeSpan
-import android.text.style.StyleSpan
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -174,11 +168,13 @@ class TimetableFragment : Fragment() {
 
     private fun render() {
         renderTermAndDate()
+        val startDate = repo.semesterStartDate()
+        val weekRange = startDate?.let { WeekCalculator.datesForWeek(it, displayWeek) }
         btnCurrentWeek.text = if (Terms.isFuture(currentTerm)) "回第1周" else "本周"
         tvWeekLabel.text = "第 $displayWeek 周"
         val data = timetable
         if (data == null) {
-            grid.setData(null, displayWeek, repo.periodTimes())
+            grid.setData(null, displayWeek, repo.periodTimes(), weekRange)
             grid.visibility = View.GONE
             tvWeekWarning.visibility = View.GONE
             tvEmpty.visibility = View.VISIBLE
@@ -189,7 +185,7 @@ class TimetableFragment : Fragment() {
         }
         grid.visibility = View.VISIBLE
         tvEmpty.visibility = View.GONE
-        grid.setData(data, displayWeek, repo.periodTimes())
+        grid.setData(data, displayWeek, repo.periodTimes(), weekRange)
         val studentName = data.student.name.trim()
         tvSubtitle.text = if (studentName.isNotBlank()) "$studentName · 已同步" else "课表已同步"
         if (data.warnings.isEmpty()) {
@@ -201,30 +197,12 @@ class TimetableFragment : Fragment() {
     }
 
     /**
-     * 学期名称下方显示当前正在查看的教学周日期范围；第 1 周从开学日期所在周的周一开始。
-     * 日期随学期、周次和“我的 → 开学日期”设置实时变化。
+     * 学期按钮只显示当前学期名称；每周的具体日期由课表网格按星期列显示。
      */
     private fun renderTermAndDate() {
-        val startDate = repo.semesterStartDate()
-        val dateLabel = if (startDate == null) {
-            "未设置开学日期"
-        } else {
-            WeekCalculator.datesForWeek(startDate, displayWeek).label
-        }
         val title = currentTerm.label
-        val text = SpannableStringBuilder(title)
-        val dateStart = text.length + 1
-        text.append('\n').append(dateLabel)
-        text.setSpan(RelativeSizeSpan(0.86f), dateStart, text.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-        text.setSpan(
-            ForegroundColorSpan(requireContext().getColor(R.color.text_secondary)),
-            dateStart,
-            text.length,
-            Spanned.SPAN_EXCLUSIVE_EXCLUSIVE,
-        )
-        text.setSpan(StyleSpan(Typeface.NORMAL), dateStart, text.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-        btnTerm.text = text
-        btnTerm.contentDescription = "选择学期：$title，$dateLabel"
+        btnTerm.text = title
+        btnTerm.contentDescription = "选择学期：$title"
     }
 
     private fun showCourseDetail(course: Course) {

@@ -14,6 +14,7 @@ import android.view.ViewConfiguration
 import androidx.core.content.ContextCompat
 import com.lingnan.timetable.R
 import com.lingnan.timetable.core.PeriodTimes
+import com.lingnan.timetable.core.WeekDateRange
 import com.lingnan.timetable.model.Course
 import com.lingnan.timetable.model.PeriodTime
 import com.lingnan.timetable.model.Timetable
@@ -32,7 +33,7 @@ class TimetableGridView @JvmOverloads constructor(
     defStyleAttr: Int = 0,
 ) : View(context, attrs, defStyleAttr) {
     private val density = resources.displayMetrics.density
-    private val headerHeight = dp(32f)
+    private val headerHeight = dp(44f)
     private val leftWidth = dp(31f)
     private val minDayWidth = dp(46f)
     private val cornerRadius = dp(11f)
@@ -62,6 +63,12 @@ class TimetableGridView @JvmOverloads constructor(
         textSize = sp(11f)
         typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
     }
+    private val headerDatePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = textSecondary
+        textAlign = Paint.Align.CENTER
+        textSize = sp(8.2f)
+        typeface = Typeface.create(Typeface.DEFAULT, Typeface.NORMAL)
+    }
     private val periodNumberPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = brandTealDark
         textAlign = Paint.Align.CENTER
@@ -85,6 +92,7 @@ class TimetableGridView @JvmOverloads constructor(
 
     private var timetable: Timetable? = null
     private var currentWeek: Int = 1
+    private var weekRange: WeekDateRange? = null
     private var periods: List<PeriodTime> = emptyList()
     private val drawnCourses = mutableListOf<DrawnCourse>()
     private var downX = 0f
@@ -106,14 +114,31 @@ class TimetableGridView @JvmOverloads constructor(
         TypedValue.COMPLEX_UNIT_SP, value, resources.displayMetrics
     )
 
-    fun setData(timetable: Timetable?, week: Int, periods: List<PeriodTime>) {
+    fun setData(
+        timetable: Timetable?,
+        week: Int,
+        periods: List<PeriodTime>,
+        weekRange: WeekDateRange? = null,
+    ) {
         this.timetable = timetable
         this.currentWeek = week
         this.periods = periods
+        this.weekRange = weekRange
         val count = timetable?.courses?.count {
             it.weekday in 1..7 && (it.weeks.isEmpty() || week in it.weeks)
         } ?: 0
-        contentDescription = if (timetable == null) "课表尚未加载" else "第${week}周课表，共${count}个上课安排"
+        contentDescription = if (timetable == null) {
+            "课表尚未加载"
+        } else {
+            val dates = weekRange?.let { range ->
+                val days = arrayOf("周一", "周二", "周三", "周四", "周五", "周六", "周日")
+                (0..6).joinToString("，") { index ->
+                    val date = range.start.plusDays(index.toLong())
+                    "${days[index]} ${date.monthValue}/${date.dayOfMonth}"
+                }
+            }
+            "第${week}周课表" + (dates?.let { "，$it" } ?: "") + "，共${count}个上课安排"
+        }
         invalidate()
         requestLayout()
     }
@@ -169,15 +194,25 @@ class TimetableGridView @JvmOverloads constructor(
             }
         }
 
-        // 星期表头只保留文字，不加色块或分割线。
+        // 星期表头保留文字，不加色块或分割线；具体月/日显示在对应星期下方。
         val days = arrayOf("周一", "周二", "周三", "周四", "周五", "周六", "周日")
-        val headerBaseline = contentTop + headerHeight / 2f -
+        val weekdayBaseline = contentTop + headerHeight * 0.34f -
             (headerTextPaint.ascent() + headerTextPaint.descent()) / 2f
+        val dateBaseline = contentTop + headerHeight * 0.72f -
+            (headerDatePaint.ascent() + headerDatePaint.descent()) / 2f
         for (day in 0..6) {
             val cx = gridLeft + (day + 0.5f) * dayWidth
-            canvas.drawText(days[day], cx, headerBaseline, headerTextPaint)
+            canvas.drawText(days[day], cx, weekdayBaseline, headerTextPaint)
+            weekRange?.start?.plusDays(day.toLong())?.let { date ->
+                canvas.drawText(
+                    "${date.monthValue}/${date.dayOfMonth}",
+                    cx,
+                    dateBaseline,
+                    headerDatePaint,
+                )
+            }
         }
-        canvas.drawText("节次", contentLeft + leftWidth / 2f, headerBaseline, headerTextPaint)
+        canvas.drawText("节次", contentLeft + leftWidth / 2f, weekdayBaseline, headerTextPaint)
 
         // 左侧节次与起止时间
         for (row in 0 until periodCount) {
